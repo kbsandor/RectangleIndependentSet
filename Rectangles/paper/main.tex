@@ -67,7 +67,7 @@
 \newtheorem{definition}[theorem]{Definition}
 \newtheorem{remark}[theorem]{Remark}
 
-\title{A PTAS for Maximum-Weight Independent Set of Rectangles}
+\title{A PTAS for Maximum-Weight Independent Set of Rectangles\thanks{A full formal verification in Lean is available in the \href{https://laxarchive.org/lax-610153/index.html}{Lax archive}~\cite{LaxRectanglePTAS}.}}
 \author{S\'andor Kisfaludi-Bak\thanks{Department of Computer Science, Aalto University, Finland. Email: \href{mailto:sandor.kisfaludi-bak@aalto.fi}{\texttt{sandor.kisfaludi-bak@aalto.fi}}.\newline This work was supported by the Research Council of Finland, Grant~363444.}}
 \date{}
 \begin{document}
@@ -163,7 +163,7 @@ The proof proceeds in four steps.
 \end{itemize}
 
 \paragraph{Formal verification.}
-The accompanying Lean development formally verifies the dissection theorems, the approximation guarantees, and binary running-time bounds for rational (including integer) weights, using rounded accuracy $1/\lceil 1/\varepsilon \rceil$ and counting operations on four binary stacks. The formalization derives the required planar-graph bounds internally rather than invoking~\cite{DujmovicMW17,LiptonT80}.
+A full formal verification in Lean is available in the Lax archive~\cite{LaxRectanglePTAS}.
 
 \begin{figure}[!t]
 \centering
@@ -1413,6 +1413,11 @@ D\'aniel Marx and Micha{\l} Pilipczuk.
 Joseph S. B. Mitchell.
 \newblock Approximating maximum independent set for rectangles in the plane.
 \newblock {\em SIAM Journal on Computing}, published online, 2024. \href{https://doi.org/10.1137/22M1475521}{\nolinkurl{doi:10.1137/22M1475521}}.
+
+\bibitem{LaxRectanglePTAS}
+GPT-6.3 Astra and GPT-6.2 Sol (formalizers).
+\newblock A PTAS for Maximum-Weight Independent Set of Rectangles.
+\newblock {\em Lax Lean Archive}, lax-610153, 2026. \url{https://laxarchive.org/lax-610153/index.html}.
 
 \end{thebibliography}
 
