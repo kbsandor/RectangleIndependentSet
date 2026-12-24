@@ -1,0 +1,1248 @@
+% Self-contained. Compile with pdfLaTeX until references and contents settle.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,tabularx,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage[unicode,bookmarksnumbered]{hyperref}
+\hypersetup{colorlinks=true,allcolors=black,
+  pdfauthor={S\'andor Kisfaludi-Bak},
+  pdftitle={A Deterministic Polynomial-Time Approximation Scheme for Maximum-Weight Independent Set of Rectangles}}
+\pagestyle{plain}
+\setlength{\emergencystretch}{1.4em}
+\linespread{0.975}
+\setlist{topsep=5pt,partopsep=0pt,itemsep=4pt,parsep=0pt}
+\setlength{\textfloatsep}{13pt plus 3pt minus 2pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{.83}
+\renewcommand{\bottomfraction}{.52}
+\renewcommand{\textfraction}{.14}
+\clubpenalty=9000 \widowpenalty=9000
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}%
+  {1.8ex plus .6ex minus .3ex}{-.75em}{\normalfont\normalsize\bfseries}}
+\makeatother
+\raggedbottom
+% Only the drawings use the following palette.
+\definecolor{ink}{HTML}{183348}
+\definecolor{sea}{HTML}{006862}
+\definecolor{rust}{HTML}{AB4819}
+\definecolor{fog}{HTML}{DEF0EC}
+\definecolor{sand}{HTML}{FAE7D7}
+\definecolor{slate}{HTML}{586D80}
+\tikzset{picture/.style={font=\small,draw=ink,text=ink,>=Stealth,line join=round},
+  spine/.style={draw=sea,line width=1.5pt},seg/.style={draw=ink,line width=.9pt},
+  cut/.style={draw=rust,line width=1.2pt},guide/.style={draw=slate,densely dashed},
+  tag/.style={font=\small,text=black}}
+\newcommand{\Rec}{\mathsf{Rec}}
+\newcommand{\seg}{\mathrm{seg}}
+\DeclareMathOperator{\sides}{sides}
+\newcommand{\grid}{\mathrm{Grid}}
+\newcommand{\shell}{\mathsf{Sh}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+
+% Keep each statement in one place. Restatements use its original label
+% and an unnumbered theorem, so they never advance the theorem counter.
+\newcommand{\resulttheorem}{Theorem}
+\newcommand{\resultlemma}{Lemma}
+\newtheorem*{repeatedresult}{\repeatedheading}
+\NewDocumentEnvironment{restatable}{m m m +b}{%
+  \begin{#1}[#2]\label{#3}#4\end{#1}%
+  \expandafter\gdef\csname repeat:#3\endcsname{%
+    \begingroup
+    \def\repeatedheading{\csname result#1\endcsname~\ref{#3}}%
+    \begin{repeatedresult}[#2]#4\end{repeatedresult}%
+    \endgroup}%
+}{}
+\newcommand{\restate}[1]{\csname repeat:#1\endcsname}
+
+\newtheorem{claim}[theorem]{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{A Deterministic Polynomial-Time Approximation Scheme\\[3pt]
+for Maximum-Weight Independent Set of Rectangles}
+\author{S\'andor Kisfaludi-Bak}
+\date{}
+\begin{document}
+\pagenumbering{gobble}
+\thispagestyle{empty}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 3pt}
+\begin{center}
+\makeatletter
+{\fontsize{15}{19}\selectfont\bfseries\@title\par}
+\medskip
+{\large\renewcommand{\thefootnote}{\fnsymbol{footnote}}%
+\@author\footnote{This work was supported by the Research Council of Finland, Grant~363444.}\par}
+\setcounter{footnote}{0}
+\makeatother
+\end{center}
+
+\begin{abstract}
+We present a deterministic polynomial-time approximation scheme (PTAS) for the \textsc{Maximum-Weight Independent Set of Rectangles} problem. Given $n$ axis-parallel rectangles in the plane with nonnegative integer weights and any fixed accuracy parameter $0 < \varepsilon < 1$, the algorithm outputs a collection of pairwise disjoint rectangles of total weight at least $(1 - \varepsilon)\mathrm{OPT}$ in time $n^{2^{O(\varepsilon^{-1}\log(1/\varepsilon))}}$.
+
+Our proof rests on a purely geometric structural result, the \emph{Dissection Theorem}: for any independent set $S$, the bounding frame admits a hierarchical partition into simple orthogonal polygons (\emph{disks}) that isolates a subset of $S$ of weight at least $(1 - \varepsilon)w(S)$, such that the boundary complexity of every single step depends only on $\varepsilon$ and is independent of both $n$ and the depth of the dissection tree. Once this theorem is established, a straightforward dynamic program yields the PTAS. We prove the theorem by reducing the problem for weighted rectangles to a dissection problem for unweighted, pairwise disjoint axis-parallel segments. We coordinate the orders of segments in neighboring regions at several scales. Grouping these regions using planar separators lets us keep the boundary complexity of each step within $2^{O(\varepsilon^{-1}\log(1/\varepsilon))}$.
+\end{abstract}
+
+\vfill
+\begin{center}
+\begin{minipage}{0.90\linewidth}
+\small
+\noindent\textbf{AI statement.} All mathematical ideas and results in this paper were obtained by ChatGPT Astra 6.3. The author guided the work by asking questions and pressing for stronger results. The author has revised the manuscript for human consumption, but it remains a work in progress.
+\end{minipage}
+\end{center}
+
+\clearpage
+\pagenumbering{arabic}
+\setlength{\parskip}{0pt plus .4pt}
+
+\section{Introduction}
+
+In the \textsc{Maximum-Weight Independent Set of Rectangles} problem, the input consists of an indexed family $\mathcal{R}$ of $n$ closed axis-parallel rectangles in the plane,\footnote{We allow degenerate rectangles that are closed segments or points.} each equipped with a nonnegative integer weight $w(r) \in \mathbb{Z}_{\ge 0}$. The goal is to find a subfamily $S \subseteq \mathcal{R}$ of pairwise disjoint rectangles maximizing the total weight $w(S) = \sum_{r \in S} w(r)$. We denote the optimum weight by $\mathrm{OPT}$.
+
+Despite the simplicity of its statement, independent set of rectangles has been one of the flagship open problems in geometric approximation algorithms for over two decades. On the one hand, Adamaszek and Wiese~\cite{AdamaszekW13} gave a quasi-polynomial-time approximation scheme (QPTAS) running in time $n^{O(\mathrm{poly}(\log n / \varepsilon))}$, strongly suggesting that the problem should admit a PTAS rather than being $\mathsf{APX}$-hard. On the other hand, polynomial-time algorithms progressed only gradually from $O(\log n)$~\cite{AgarwalKS98} to $O(\log n / \log\log n)$~\cite{ChanH12}, $O(\log\log n)$~\cite{ChalermsookC09,ChalermsookW21}, the first constant-factor approximation for unit weights by Mitchell~\cite{Mitchell24}, and $(2+\varepsilon)$-approximations first for unit weights~\cite{GalvezKMMPW26} and recently for arbitrary weights~\cite{GajjalaKRR26}.
+
+In this paper we resolve the polynomial-time approximability of the weighted variant affirmatively.
+
+To state our result, we first recall why we may assume that all vertices lie on a $2n \times 2n$ grid~\cite[Section~1.4]{GajjalaKRR26}. On each axis we replace the $2n$ endpoints by their ranks, placing starts before ends at a tie and breaking any remaining ties by input order. Two closed intervals that share an endpoint still intersect after this change, so the intersection graph is preserved. For positive-area rectangles under the convention that only interior intersections count, placing ends before starts gives the same reduction to closed rectangles. This takes $O(n\log n)$ coordinate comparisons and leaves all weights unchanged.
+
+\begin{restatable}{theorem}{Main Theorem}{thm:main}
+For every fixed $0 < \varepsilon < 1$, given $n$ closed axis-parallel rectangles with vertices on a $2n \times 2n$ grid and nonnegative integer weights, there is a deterministic algorithm that computes an independent set of weight at least $(1 - \varepsilon)\mathrm{OPT}$ in
+\[
+  n^{2^{O(\varepsilon^{-1}\log(1/\varepsilon))}} \quad \text{operations.}\ifdefined\repeatedheading\else\mbox{\footnotemark}\fi
+\]
+\ifdefined\repeatedheading\else
+\footnotetext{The formalized proof uses a four-stack binary machine, which can be simulated by a multitape Turing machine with constant overhead, yielding bit complexity $n^{2^{O(\varepsilon^{-1}\log(1/\varepsilon))}}\cdot N^{O(1)}$, where $N$ is the total input length in bits.}%
+\fi
+Here each addition or comparison of weight sums counts as one operation.
+\end{restatable}
+
+\subsection{Why Existing Techniques Fail and How We Overcome Them}
+
+To place our proof in context, it is helpful to recall the three obstacles to a geometric divide-and-conquer approach.
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Failure of guillotine cuts.} A guillotine cut splits a rectangular region from side to side with a single straight segment. Unfortunately, in the worst case, a guillotine partition of $n$ pairwise disjoint rectangles isolates only $\Theta(n / \log^{*} n)$ rectangles~\cite{GajjalaRR26}, and the worst-case approximation ratio remains $\Theta(\log^{*} n)$ even in the weighted setting~\cite{GajjalaKRR26}. Allowing a constant number of bends per cut is still insufficient if cuts are chosen purely locally, because long chains of staggered rectangles force either large weight loss or growing boundary complexity.
+  \item \textbf{The QPTAS bottleneck of Adamaszek and Wiese~\cite{AdamaszekW13}.} Adamaszek and Wiese escape the guillotine barrier by recursively partitioning the plane using orthogonal polygons with \emph{few} sides, solving the resulting problem by dynamic programming over all low-complexity polygons. However, to ensure that the total weight lost over all $O(\log n)$ recursion levels stays below $\varepsilon\,\mathrm{OPT}$, they allow the polygon complexity per step to grow as $\mathrm{poly}(\log n / \varepsilon)$, which yields a quasi-polynomial running time $n^{O(\mathrm{poly}(\log n / \varepsilon))}$ rather than a polynomial one.
+  \item \textbf{Arbitrary weights and aspect ratios.} Existing PTASes rely on structural restrictions such as bounded aspect ratio~\cite{Chan03}, a bounded ratio between the longest sides of any two rectangles~\cite{AdamaszekW13}, or bounded piercing degree~\cite{BanikRR26}. With arbitrary weights, a single straight cut that misses a rectangle's center may still destroy a disproportionately heavy rectangle.
+\end{enumerate}
+
+\noindent\textbf{Our approach.} We construct a dissection by coordinating local orders at several scales. The proof has three parts.
+\begin{itemize}[leftmargin=1.5em,nosep,topsep=3pt]
+  \item \emph{Black-box DP over bounded-complexity regions:} We define a \emph{dissection} of the bounding frame as a rooted tree of orthogonal cuts into simple orthogonal polygons (\emph{disks}). The \emph{boundary complexity} of a step is the total number of sides of the parent disk and all its children (Figure~\ref{fig:dissection}). The key insight is that a standard dynamic program runs in time $n^{O(B)}$ whenever there exists a dissection of boundary complexity $B = B(\varepsilon)$ independent of both $n$ and tree depth.
+  \item \emph{Randomized representative segments for weighted rectangles:} Instead of cutting rectangles directly, we surround each rectangle $r \in S$ by a slightly larger disjoint \emph{shell} $\shell_r$ and place a horizontal or vertical representative segment across its middle, choosing each orientation uniformly at random. By duplicating each representative segment $w(r)$ times, we reduce to the unweighted segment problem. When we shorten a disk's boundary using a winding argument along the segment dissection, any straight passage through many shells of comparable weight hits many perpendicular representative segments (unless it falls into a rare \emph{bad window}). We detour around the heaviest shells encountered on each cut, and once a shell touches a cut it is never again \emph{internal} to a descendant disk, so each rectangle can be charged at most once across the entire dissection tree.
+  \item \emph{Compatible orders at several scales.} We group disjoint segments into \emph{combs} along horizontal and vertical \emph{spines} at decreasing thresholds $d_i$. Each spine divides the segments it crosses into pairs of arms. We partition the frame into rectangular and L-shaped \emph{panels} and order the arms in each panel. To keep the two arms of a segment together when we cut, we align their positions in the orders on either side of the spine. We use randomized list contraction to join compatible orders into chains. When a chain closes into a cycle, we partition the order into finite blocks. We maintain $m=\Theta(1/\varepsilon)$ versions of these orders. The average fraction of newly assigned segments lost by rejecting links is $O(1/m)$.
+\end{itemize}
+
+\subsection{Further Related Work}\label{sec:further-related}
+
+\paragraph{Rectangles and polygons.}
+For rectangles of unit weight, Chuzhoy and Ene~\cite{ChuzhoyE16} obtained a $(1-\varepsilon)$-approximation in time $n^{O((\log\log n/\varepsilon)^4)}$. Their algorithm uses several levels of partitions to control the complexity of the regions that occur in the recursion. In a different direction, Adamaszek, Har-Peled and Wiese~\cite{AdamaszekHW19} gave a QPTAS for maximum-weight independent set of simple polygons. Thus quasi-polynomial time suffices even when the objects have many sides and their edges have arbitrary orientations.
+
+\paragraph{Segments and solutions of bounded cardinality.}
+For weighted axis-parallel segments, a simple factor-two approximation follows from weighted interval scheduling. Solve the problem on each horizontal line and take the union of the solutions. Do the same for the vertical lines and return the heavier of the two unions. One of the two directions accounts for at least half the optimum weight. For $n$ segments of arbitrary orientations with independence number $\alpha$, Agarwal and Mustafa~\cite{AgarwalM06} found an independent set of size $\Omega(\sqrt{\alpha/\log(2n/\alpha)})$ in polynomial time.
+
+A different approach is to parameterize the problem by a target cardinality $k$. For unit-weight rectangles, Grandoni, Kratsch and Wiese~\cite{GrandoniKW19} gave a parameterized approximation scheme. For weighted rectangles, Cslovjecsek, Pilipczuk and W\k{e}grzycki~\cite{CslovjecsekPW24} compare the weight of their solution with the optimum among independent sets of size at most $k$. For axis-parallel segments they also enforce the cardinality bound on the output, in time $2^{O(k^2\log(k/\varepsilon))}n^{O(1)}$. Our approximation guarantee is with respect to the unrestricted optimum.
+
+\paragraph{Dynamic programming over candidate boundaries.}
+Marx and Pilipczuk~\cite{MarxP22} used simple closed curves in the Voronoi diagram of an unknown solution to obtain balanced separators for packing and covering problems in planar graphs. Related algorithms use sphere-cut decompositions to organize a dynamic program over candidate boundaries~\cite{BlasiusHKWW25,DornPBF10,IngervoK26}. As in Section~\ref{sec:dp}, combining subproblems bottom up can avoid an extra logarithmic factor in the exponent.
+
+\subsection{Organization}
+
+The proof proceeds in four steps.
+\begin{itemize}[leftmargin=1.5em,nosep,topsep=3pt]
+  \item Section~\ref{sec:prelim} defines dissections and states the Dissection Theorem.
+  \item Section~\ref{sec:dp} deduces Theorem~\ref{thm:main} from the Dissection Theorem by dynamic programming.
+  \item Section~\ref{sec:rect-to-seg} reduces the Dissection Theorem to a lemma on disjoint segments, using shells, random orientations, winding cuts and detours around heavy rectangles.
+  \item Section~\ref{sec:seg-dissection} proves the Segment Dissection Lemma by combining local orders and using planar separators to group neighboring pieces.
+\end{itemize}
+
+\paragraph{Formal verification.}
+The accompanying Lean development formally verifies the dissection theorems, the approximation guarantees, and binary running-time bounds for rational (including integer) weights, using rounded accuracy $1/\lceil 1/\varepsilon \rceil$ and counting operations on four binary stacks. The formalization derives the required planar-graph bounds internally rather than invoking~\cite{DujmovicMW17,LiptonT80}.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[picture,x=.95cm,y=.74cm,
+  kept/.style={draw=ink,fill=white,line width=.7pt},
+  lost/.style={draw=rust,fill=sand,line width=.7pt}]
+\def\upperRect{\draw[kept] (.47,2.4) rectangle (2.65,3.22);
+  \node at (1.56,2.81) {$6$};}
+\def\lowerRect{\draw[kept] (.30,.29) rectangle (1.51,1.10);
+  \node at (.905,.695) {$4$};}
+\def\rightbox{\draw[kept] (2.14,.42) rectangle (4.18,1.43);
+  \node at (3.16,.925) {$9$};}
+\def\leftpart{(0,0)--(1.84,0)--(1.84,1.77)--(3.15,1.77)--(3.15,3.55)--(0,3.55)--cycle}
+\def\rightpart{(1.84,0)--(4.5,0)--(4.5,3.55)--(3.15,3.55)--(3.15,1.77)--(1.84,1.77)--cycle}
+\draw[seg] (0,0) rectangle (4.5,3.55);
+\upperRect\lowerRect\rightbox
+\draw[lost] (2.86,2.01) rectangle (4.02,2.68);
+\node at (3.59,2.345) {$1$};
+\draw[cut] (1.84,0)--(1.84,1.77)--(3.15,1.77)--(3.15,3.55);
+\node[tag] at (2.25,-.46) {(a) A cut with two bends};
+\begin{scope}[shift={(5.35,0)}]
+  \draw[seg,fill=fog] \leftpart;
+  \upperRect\lowerRect
+  \draw[cut] (0,1.37)--(1.84,1.37);
+  \begin{scope}[shift={(.23,-.17)}]
+    \draw[seg,fill=sand] \rightpart;
+    \rightbox
+  \end{scope}
+  \node[tag] at (2.365,-.46) {(b) Splitting the left piece};
+\end{scope}
+\begin{scope}[shift={(10.93,0)}]
+  \draw[seg,fill=fog] (0,1.37)--(1.84,1.37)--(1.84,1.77)--(3.15,1.77)
+                 --(3.15,3.55)--(0,3.55)--cycle;
+  \upperRect
+  \begin{scope}[shift={(0,-.17)}]
+    \draw[seg,fill=gray!12] (0,0) rectangle (1.84,1.37);
+    \lowerRect
+  \end{scope}
+  \begin{scope}[shift={(.23,-.17)}]
+    \draw[seg,fill=sand] \rightpart;
+    \rightbox
+  \end{scope}
+  \node[tag] at (2.365,-.46) {(c) Three leaves};
+\end{scope}
+\end{tikzpicture}
+\caption{A collection of weighted rectangles and a dissection that cuts only one rectangle of small weight and isolates the others.}\label{fig:dissection}
+\end{figure}
+
+\section{The Dynamic Programming Algorithm}\label{sec:algorithm}
+
+Before describing our dynamic programming algorithm, we state the Dissection Theorem on which it relies.
+
+We may assume without loss of generality that $1/\varepsilon$ is an integer (rounding $1/\varepsilon$ up only strengthens the guarantee). All logarithms are base $2$.
+
+\subsection{Regions and Dissections}\label{sec:prelim}
+
+Throughout, we enclose the entire input strictly inside a fixed rectangular \emph{frame}. A \emph{region} is a finite union of closed axis-parallel rectangles of positive area. Boolean operations (union, intersection, difference) are performed on the open cells of the common grid, followed by taking the closure; similarly, a \emph{component} of a region is the closure of a connected component of its interior. Two pieces intersecting only at a corner therefore remain separate. We count \emph{sides} along all boundary curves, splitting at corners; if two opposite quadrants are occupied at a point and the other two are empty, both corner incidences are counted. We write $\sides(D)$ for the number of sides of a region $D$. A key elementary bound used repeatedly is the \emph{grid bound}: any boundary contained in $u$ horizontal and vertical lines has $O(u^2)$ sides.
+
+A region bounded by a simple orthogonal polygon is called a \emph{disk}. A \emph{dissection} of the frame is a finite rooted tree whose root is the frame; at each internal node, a region is partitioned into finitely many child regions with pairwise disjoint interiors covering the parent. The \emph{boundary complexity} of an internal step is the sum of the number of sides of the parent and all its children; at a leaf, it is just the leaf's number of sides. The boundary complexity of the dissection is the maximum over all nodes. A dissection \emph{isolates} a subset $S' \subseteq S$ if every member of $S'$ lies strictly inside a distinct leaf.
+
+\begin{restatable}{theorem}{Dissection Theorem}{thm:dissection}
+For every $0 < \varepsilon < 1$ and every independent set $S \subseteq \mathcal{R}$, the frame admits a dissection into disks that isolates a subset of $S$ of weight at least $(1 - \varepsilon)w(S)$ and has boundary complexity at most
+\[
+  B = 2^{O(\varepsilon^{-1}\log(1/\varepsilon))}.
+\]
+In particular, $B$ is independent of both $n$ and the depth of the dissection tree.
+\end{restatable}
+
+\subsection{The Dynamic Programming Algorithm}\label{sec:dp}
+
+\restate{thm:main}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} assuming Theorem~\ref{thm:dissection}]
+The dissection theorem tells us that some sequence of simple cuts isolates almost all the weight of an optimum. We search one split at a time, reusing a solution whenever two disks contain the same input rectangles.
+
+\paragraph{Subproblems.}
+For a disk $D$ in the frame $F$, let $R_D=\{r\in\mathcal R:r\subseteq\operatorname{int}(D)\}$. We have one subproblem for each distinct nonempty set $R_D$ arising from a disk with at most $B$ sides. Disks giving the same set share the entry $A(R_D)$. Our goal is to compute $A(R_F)$, where $R_F=\mathcal R$.
+
+Two disks are \emph{compatible} if their interiors are disjoint. They may share part of their boundaries. We consider splits of a disk into compatible disks that together cover it, subject to the bound of $B$ sides for the parent and all its children combined.
+
+\paragraph{Discretization.}
+On each axis, we start with the input and frame coordinates and insert $B$ equally spaced coordinates in each gap between consecutive ones.
+
+Since the table entry for a disk depends only on the rectangles strictly inside it, we can place each split on the grid independently. The parent and its children together have at most $B$ sides, so the $B$ new grid lines in each gap suffice to place all the sides that fall there in their original order. By keeping the original grid lines fixed and moving coincident sides together, we preserve both the partition and the set of rectangles strictly inside each disk.
+
+\paragraph{Recursion.}
+We set $A(\varnothing)=0$ and process the remaining subproblems in increasing order of $|R_D|$. We either take a single rectangle or combine solutions from a split, giving
+\[
+  A(R_D)=\max\left\{
+     \max_{r\in R_D} w(r),\quad
+     \max_{(D_1,\ldots,D_j)}\sum_{i=1}^{j} A(R_{D_i})
+  \right\}.
+\]
+We consider all grid splits of all disks $D'$ with $R_{D'}=R_D$, requiring $R_{D_i}\subsetneq R_D$ for each child $D_i$. We use $\max\varnothing=-\infty$ and record a maximizing choice at each entry to recover the solution.
+
+\paragraph{Correctness.}
+By induction on $|R_D|$, each entry is the weight of an independent subset of $R_D$. Indeed, all rectangles selected in a child lie strictly inside that child, and compatible children have disjoint interiors. This remains true even if we computed a child's solution using a different disk for the same subproblem.
+
+Now apply Theorem~\ref{thm:dissection} to a maximum-weight independent set $S$, and let $S'$ be the subset it isolates. We show by induction up the dissection tree that $A(R_D)$ is at least the weight of the members of $S'$ isolated below each node $D$. The claim is immediate for an empty family or a leaf, which isolates at most one rectangle. At an internal node, if one child inherits all of $R_D$, its siblings contain no input rectangles strictly inside them, so the claim follows directly from that child's induction hypothesis. Otherwise the discretization gives a split considered by the recursion, and we add the child bounds. At the root we obtain
+\[
+  (1-\varepsilon)\mathrm{OPT}\le w(S')\le A(R_F)\le\mathrm{OPT}.
+\]
+
+\paragraph{Running time.}
+The $O(n)$ gaps per axis give $O(nB)$ coordinates per axis. Assume $n\ge2$. If $B>n$, checking all subsets already takes only $2^n n^{O(1)}=n^{O(B)}$ operations. Otherwise there are $O(n^2)$ coordinates per axis. A disk $D$ with $\sides(D)\le B$ has $n^{O(\sides(D))}$ possible cyclic lists of corners. A split uses at most $B$ corners altogether, with at most $2^B$ ways to divide the list among the disks. We can check the disks and their partition in polynomial time on the grid. The total is $n^{O(B)}=n^{2^{O(\varepsilon^{-1}\log(1/\varepsilon))}}$ operations.
+
+A sum of at most $n$ weights needs at most $\lceil\log_2 n\rceil$ more bits than the largest input weight. For a binary input of length $N$, the bit complexity is therefore $n^{O(B)}N^{O(1)}$.
+\end{proof}
+
+\section{From Weighted Rectangles to Segments}\label{sec:rect-to-seg}
+
+We now reduce Theorem~\ref{thm:dissection} to the following unweighted dissection lemma for pairwise disjoint segments.
+
+\begin{restatable}{lemma}{Segment Dissection Lemma}{lem:seg-dissection}
+Let $n$ disjoint closed axis-parallel segments of positive length lie strictly inside the frame, and assume no two of them are collinear. For any integer $1/\varepsilon > 2$, there is a dissection of boundary complexity at most
+$B_{\seg}=2^{O(\varepsilon^{-1}\log(1/\varepsilon))}$
+that isolates at least $(1 - \varepsilon)n$ of the segments.
+\end{restatable}
+
+\subsection{Shells, Weights, and Random Orientations}
+
+Assume $S$ contains only rectangles of positive weight (otherwise discard zero-weight ones). Around each $r \in S$, draw a slightly larger closed rectangle $\shell_r$ (its \emph{shell}) with $r \subseteq \mathrm{int}(\shell_r)$, keeping all shells pairwise disjoint and strictly inside the frame with distinct side and center coordinates on each axis. For each $r \in S$, its \emph{representative segment} is either the horizontal or vertical segment through the center of $\shell_r$ spanning the shell (Figure~\ref{fig:representative}).
+
+\begin{figure}[!b]
+\centering
+\begin{tikzpicture}[picture,x=1cm,y=1cm]
+  \foreach \x in {0,6.6}{
+    \begin{scope}[xshift=\x cm]
+      \draw[sea,dashed,line width=.8pt] (0,0) rectangle (4.6,1.9);
+      \draw[seg,fill=fog] (.31,.27) rectangle (4.29,1.63);
+      \node at (.68,.57) {$r$};
+      \node[sea,anchor=east] at (0,1.6) {$\shell_r$};
+      \draw[cut,-{Stealth}] (-.27,1.31)--(4.96,1.31);
+    \end{scope}}
+  \draw[seg,line width=1.5pt] (0,.95)--(4.6,.95);
+  \draw[seg,line width=1.5pt] (8.9,0)--(8.9,1.9);
+  \fill[rust] (8.9,1.31) circle (2pt);
+\end{tikzpicture}
+\caption{The same horizontal cut crosses $r$ in both drawings. It
+misses the horizontal representative segment on the left but intersects the
+vertical one on the right. Each representative segment spans the dashed
+shell $\shell_r$.}\label{fig:representative}
+\end{figure}
+
+Let $S_j$ be the weight class of rectangles with weights in $[2^j, 2^{j+1})$. Choose an integer $t \ge 8$ with $512t^2 e^{-t/8} \le \varepsilon$ and $t = O(\log(1/\varepsilon))$. On any horizontal or vertical line, list in order the shells of a single weight class intersected by the line. A \emph{window} is a block of $t$ consecutive entries. A window is \emph{bad} if fewer than $t/4$ of its representative segments are perpendicular to the line.
+
+\begin{lemma}[Representative segments]\label{lem:representatives}
+Let $S$ be an independent set of rectangles with pairwise disjoint shells $\shell_r$, and let $B_{\seg}$ be the boundary complexity bound in Lemma~\ref{lem:seg-dissection} for accuracy $\varepsilon/64$. There exists a choice of a horizontal or vertical representative segment for each rectangle together with a dissection of the frame of boundary complexity at most $B_{\seg}$ such that
+\begin{equation}\label{eq:bad-weight}
+  w(E) \le \frac{\varepsilon}{32}\,w(S),
+\end{equation}
+where $E$ consists of all rectangles in $S$ that belong to a bad window or whose representative segment is not isolated by the dissection.
+\end{lemma}
+
+\begin{proof}
+For any fixed choice of orientations, we can isolate representative segments of total weight at least $(1 - \varepsilon/64)w(S)$ with boundary complexity at most $B_{\seg}$. We simply replace the representative segment of $r$ by $w(r)$ nearby parallel copies, perturb slightly so that no two copies are collinear, apply Lemma~\ref{lem:seg-dissection} with accuracy $\varepsilon/64$, choose one isolated copy per rectangle that has one, and map back by monotone axis rescalings. (Notice that the algorithm never constructs these copies. They exist solely for the proof of Theorem~\ref{thm:dissection}.)
+
+A weight class $S_j$ produces at most $4t|S_j|$ distinct windows across all horizontal and vertical lines.
+
+\begin{samepage}
+Choose each representative segment's orientation independently and uniformly at random. Let $F_j$ consist of the rectangles in weight class $S_j$ belonging to bad windows, and let $F=\bigcup_j F_j$. By a standard binomial tail bound, each window is bad with probability at most $e^{-t/8}$, so
+\[
+  \mathbb E[w(F_j)] \le 4t|S_j|\cdot t2^{j+1}e^{-t/8} \le \frac{\varepsilon}{64}|S_j|2^j \le \frac{\varepsilon}{64}w(S_j).
+\]
+Summing over all weight classes gives
+\[
+  \mathbb E[w(F)]=\sum_j\mathbb E[w(F_j)]\le (\varepsilon/64)\sum_j w(S_j)=(\varepsilon/64)w(S).
+\]
+Thus there exists a deterministic choice of orientations for which $w(F)\le(\varepsilon/64)w(S)$. Together with the bound on the weight of the unisolated representative segments, this gives $w(E)\le(\varepsilon/32)w(S)$.
+\end{samepage}
+\end{proof}
+
+\subsection{Winding Cuts and Heavy-Rectangle Detours}
+
+For the next lemma, consider the representative segments and the dissection tree $T_{\seg}$ given by Lemma~\ref{lem:representatives}. We build the dissection for $S$ top-down, one disk at a time. If a disk $D$ contains at most one surviving rectangle, we make $D$ a leaf. Otherwise, we call the surviving rectangles in $D$ \emph{grouped}. Each of their shells lies in $D$ and may touch $\partial D$. A shell strictly inside $D$ is \emph{internal}. Once a shell touches a cut, it is never internal in any descendant.
+
+Let $V(D)$ denote the set of vertices of the polygon $D$. Two points on $\partial D$ are \emph{separated} if each of the two open portions of the boundary between them contains at least $|V(D)|/16$ vertices of $D$. In what follows, a segment is either horizontal or vertical. A path is \emph{free} if it avoids the interiors of all shells of grouped rectangles.
+
+\begin{samepage}
+\begin{lemma}[Short Separating Path]\label{lem:winding}
+If $\sides(D)\ge 32$, there is a simple path in $D$ joining two separated points of $\partial D$. The path has one of the following forms.
+\begin{enumerate}[label=(\roman*), leftmargin=2.2em]
+  \item The path is free and consists of at most $10$ segments.
+  \item The path has three sections. The first and last are free paths of at most four segments each, disjoint from all internal shells. The middle section $\pi$ has at most $B_\pi=(B_{\seg}+3)^2+1$ segments, each intersecting at most one isolated representative segment. $\pi$ may intersect shells touching $\partial D$ only at its endpoints.
+\end{enumerate}
+\end{lemma}
+\end{samepage}
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}[picture,x=.345cm,y=.345cm,
+  every node/.style={inner sep=1.1pt,font=\footnotesize},
+  lab/.style={fill=white,rounded corners=.5pt,text=ink},
+  rim/.style={line width=.85pt},
+  track/.style={draw=ink,line width=1.1pt},
+  route/.style={line width=1.7pt,draw=rust},
+  edgearrow/.style={draw=sea,line width=.9pt,-{Stealth[length=3.4pt]}}]
+\definecolor{wred}{HTML}{C03D37}
+\definecolor{wgold}{HTML}{D08A06}
+\definecolor{wblue}{HTML}{2463B0}
+\definecolor{wgreen}{HTML}{008568}
+\def\markdot#1#2{\filldraw[fill=white,draw=black,line width=.38pt] #1 circle (2.31pt);
+  \fill[#2] #1 circle (1.49pt);}
+\def\diskoutline{(0,0)--(2,0)--(2,-1)--(4,-1)--(4,0)--(13,0)--(13,-1)--(15,-1)--(15,0)--(18,0)--(18,1)--(19,1)--(19,3)--(18,3)--(18,9)--(19,9)--(19,11)--(18,11)--(18,12)--(15,12)--(15,13)--(13,13)--(13,12)--(4,12)--(4,13)--(2,13)--(2,12)--(0,12)--(0,11)--(-1,11)--(-1,9)--(0,9)--(0,3)--(-1,3)--(-1,1)--(0,1)--cycle}
+\def\firstsplit{(0,6)--(2,6)--(2,10)--(6,10)--(6,12)}
+\def\secondsplit{(0,4)--(2,4)--(2,2)--(5,2)--(5,5)--(9,5)--(9,7)--(11,7)--(11,9)--(14,9)--(14,6)--(18,6)}
+\def\basegrid{%
+  \begin{scope}
+  \clip \diskoutline;
+  \fill[wred!10] (4,0) rectangle (7,3);
+  \fill[wblue!10] (10,8) rectangle (13,12);
+  \fill[wgold!12] (15,4) rectangle (18,7);
+  \draw[step=.345cm,draw=slate!29,line width=.25pt] (-1,-1) grid (19,13);
+  \foreach \i in {1,...,17} \foreach \j in {1,...,11}
+    \fill[slate!60] (\i,\j) circle (.63pt);
+  \end{scope}
+  \draw[wred,rim] (4,0) rectangle (7,3);
+  \draw[wblue,rim] (10,8) rectangle (13,12);
+  \draw[wgold,rim] (15,4) rectangle (18,7);
+  \draw[wred,rim] (0,0)--(2,0)--(2,-1)--(4,-1)--(4,0)--(13,0)--(13,-1)--(15,-1)--(15,0)--(18,0);
+  \draw[wgold,rim] (18,0)--(18,1)--(19,1)--(19,3)--(18,3)--(18,9)--(19,9)--(19,11)--(18,11)--(18,12);
+  \draw[wblue,rim] (18,12)--(15,12)--(15,13)--(13,13)--(13,12)--(4,12)--(4,13)--(2,13)--(2,12)--(0,12);
+  \draw[wgreen,rim] (0,12)--(0,11)--(-1,11)--(-1,9)--(0,9)--(0,3)--(-1,3)--(-1,1)--(0,1)--(0,0);}
+\def\markedgrid{%
+  \foreach \i/\j in {0/0,1/0,2/0,2/-1,3/-1,4/-1,4/0,5/0,6/0,7/0,8/0,9/0,10/0,11/0,12/0,13/0,13/-1,14/-1,15/-1,15/0,16/0,17/0,4/1,4/2,4/3,5/1,5/2,5/3,6/1,6/2,6/3,7/1,7/2,7/3}{\markdot{(\i,\j)}{wred}}
+  \foreach \i/\j in {18/0,18/1,19/1,19/2,19/3,18/3,18/4,18/5,18/6,18/7,18/8,18/9,19/9,19/10,19/11,18/11,15/4,15/5,15/6,15/7,16/4,16/5,16/6,16/7,17/4,17/5,17/6,17/7}{\markdot{(\i,\j)}{wgold}}
+  \foreach \i/\j in {18/12,17/12,16/12,15/12,15/13,14/13,13/13,13/12,12/12,11/12,10/12,9/12,8/12,7/12,6/12,5/12,4/12,4/13,3/13,2/13,2/12,1/12,10/8,10/9,10/10,10/11,11/8,11/9,11/10,11/11,12/8,12/9,12/10,12/11,13/8,13/9,13/10,13/11}{\markdot{(\i,\j)}{wblue}}
+  \foreach \i/\j in {0/12,0/11,-1/11,-1/10,-1/9,0/9,0/8,0/7,0/6,0/5,0/4,0/3,-1/3,-1/2,-1/1,0/1}{\markdot{(\i,\j)}{wgreen}}}
+\def\splitdots#1{\foreach \i/\j in {1/6,2/6,2/7,2/8,2/9,2/10,3/10,4/10,5/10,6/10,6/11}{\fill[#1] (\i,\j) circle (1.52pt);}}
+\def\componentdots{\foreach \i/\j in {1/4,2/4,2/3,2/2,3/2,5/4,5/5,6/5,7/5,8/5,9/5,9/6,9/7,10/7,11/7,14/9,14/8,14/7,14/6}{\fill[ink] (\i,\j) circle (1.55pt);}}
+\def\partone{(0,6)--(2,6)--(2,10)--(6,10)--(6,12)--(4,12)--(4,13)--(2,13)--(2,12)--(0,12)--(0,11)--(-1,11)--(-1,9)--(0,9)--cycle}
+\begin{scope}
+  \basegrid \markedgrid
+  \node[lab,font=\small] at (8.5,6.1) {$D$};
+  \node[lab,text=wred] at (8.7,1.6) {$\shell_r$};
+  \node[lab,text=wblue] at (8.5,10) {$\shell_s$};
+  \node[lab,text=wgold!78!black] at (13.55,5.5) {$\shell_q$};
+  \node[lab] at (3.2,8.2) {$\grid$};
+  \node at (9,-2.14) {(a) Boundary colors and marked vertices};
+\end{scope}
+\begin{scope}[shift={(23,0)}]
+  \fill[fog] \partone;
+  \basegrid
+  \draw[track] \firstsplit;
+  \splitdots{wblue}\markedgrid
+  \draw[edgearrow] (1.55,6.4)--(1.55,9.5);
+  \draw[edgearrow] (2.45,9.5)--(2.45,6.4);
+  \node[lab] at (3.2,11.02) {$D_1$};
+  \node[lab] at (9.5,5.8) {$D_2$};
+  \node[lab] at (6.2,8) {$I(D_1)=0$};
+  \node[lab] at (10.4,4.1) {$I(D_2)=1$};
+  \node at (9,-2.14) {(b) The shared boundary cancels};
+\end{scope}
+\begin{scope}[shift={(0,-17.3)}]
+  \fill[slate!10] \partone;
+  \basegrid
+  \draw[track] \firstsplit \secondsplit;
+  \splitdots{ink}\componentdots\markedgrid
+  \node[lab] at (3.15,11.02) {$D_1$};
+  \node[lab] at (3.4,8.2) {$C_1$};
+  \node[lab] at (1.05,2.7) {$C_2$};
+  \node[lab] at (7.2,6.12) {$C$};
+  \node[lab] at (15.4,8.6) {$C_3$};
+  \node[lab] at (4,4.1) {$u$};
+  \node[lab] at (12,7) {$v$};
+  \node[lab] at (10.03,5.6) {$\sigma$};
+  \node at (9,-2.14) {(c) Unmarked components as $D_2$ splits};
+\end{scope}
+\begin{scope}[shift={(23,-17.3)}]
+  \basegrid
+  \draw[slate!50,dashed] \firstsplit \secondsplit;
+  \draw[route] (5,3)--(5,5)--(9,5)--(9,7)--(11,7)--(11,8);
+  \draw[sea,line width=2.2pt] (7,0)--(7,3)--(5,3) (11,8)--(10,8)--(10,12);
+  \markedgrid
+  \node[lab] at (4,4) {$u$};
+  \node[lab] at (12,7) {$v$};
+  \node[lab,text=rust] at (7.2,6.13) {$\pi$};
+  \node[lab,text=sea] at (8.55,1.65) {free};
+  \node[lab,text=sea] at (8.4,10.05) {free};
+  \node at (9,-2.14) {(d) The separating path through $C$};
+\end{scope}
+\begin{scope}[shift={(0,-21.7)}]
+  \foreach \i/\col in {0/wred,1/wgold,2/wblue,3/wgreen}{
+    \fill[\col] (1+2.35*\i,0) circle (2pt);
+    \node[anchor=west] at (1.52+2.35*\i,0) {$\i$};}
+  \markdot{(12.5,0)}{wblue}
+  \node[anchor=west] at (13,0) {marked};
+  \fill[wblue] (19,0) circle (1.49pt);
+  \node[anchor=west] at (19.5,0) {unmarked};
+  \draw[route] (27,0)--(28.6,0);
+  \node[anchor=west] at (29,0) {middle section};
+\end{scope}
+\end{tikzpicture}
+\caption{Finding a separating path. (a) A black ring marks a vertex on $\partial D$ or in a shell intersecting $\partial D$. (b) We give the unmarked vertices on the first cut color~$2$. The arrows show the two directions of traversal. (c) At the next split we consider only the dark edges and the boundary of $D_2$. The marked neighbors of $C_1,C_2,C_3$ have colors $\{2,3\},\{0,3\},\{1,2\}$, respectively. Only $C$ has neighbors of opposite colors, $u$ and $v$. (d) We join $u$ to $v$ through $C$ and follow the two shell boundaries to $\partial D$.}
+\label{fig:winding}
+\end{figure}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\begin{proof}
+We color $\partial D$ so that a path joining opposite colors has separated endpoints. We choose four vertices in cyclic order so that the numbers of vertices of $V(D)$ strictly between consecutive choices differ by at most one.
+We partition $\partial D$ counterclockwise into four half-open portions colored $0,1,2,3$ with these endpoints. Points of opposite colors are separated, since each open portion of the boundary between them contains at least $\lfloor |V(D)|/4\rfloor-1\ge |V(D)|/16$ vertices of $D$.
+
+Let $\grid$ be the common grid of $D$, the shells and all regions of $T_{\seg}$. We mark every vertex of $V(\grid)\cap D$ that lies on $\partial D$ or in a shell touching $\partial D$.
+Boundary vertices keep their colors. On the perimeter of a grouped rectangle's shell we follow the perimeter to any contact with $\partial D$ and take its color. Vertices strictly inside that shell take the color of any such contact without a route. In other shells we head toward a contact in two or fewer segments within the shell, taking the color of the first point on $\partial D$ reached. Since the shells are disjoint, each such route uses at most $4$ free segments avoiding internal shells (Figure~\ref{fig:winding}(a)).
+
+Whenever we join segments to form a path, we erase any loops. This preserves the endpoints and does not increase the number of segments. Assume (i) fails. Then no two marked vertices of the same grid cell in $D$ have opposite colors. Indeed, if the cell lies in a grouped rectangle's shell, we can join the two contacts along its perimeter. Otherwise, since $\grid$ contains all shell sides, we can join the two routes along the cell boundary in at most two more segments, giving at most $4+2+4=10$ in total.
+
+We look for the middle section of the path in (ii) along the boundaries that arise as we subdivide $D$, first using $T_{\seg}$ and then refining the resulting regions. To see the idea, suppose the first split divides $D$ into two disks $D_1$ and $D_2$ (Figure~\ref{fig:winding}(b)). Imagine the four colors arranged in order around a circle. As we traverse $\partial D$ counterclockwise, the colors make one full turn. What happens if we now traverse $\partial D_1$ and then $\partial D_2$ counterclockwise? We traverse their shared boundary twice, once in each direction, so the color changes along it cancel. The remaining edges trace the boundary of $D$ exactly once. Thus, however we color the shared boundary, the colors must make a nonzero number of net turns around at least one of $D_1$ and $D_2$, provided we never jump directly between opposite colors.
+
+The same argument works for any number of pieces. We will show that unless we find the desired path, we can continue coloring the boundaries in this way down to individual grid cells. Some cell would then have to carry all four colors in cyclic order, which our coloring rules out.
+
+We restrict $T_{\seg}$ to $D$ by intersecting each of its regions with $D$. For each leaf of $T_{\seg}$, let $L$ be its region. To refine $L\cap D$ down to individual grid cells, we enclose $L\cap D$ in a rectangular grid box. Whenever the box contains more than one cell, we split it along a line of $\grid$ and continue recursively in each of the two smaller boxes. A single such cut may divide $L\cap D$ into several connected pieces.
+
+For each split of the restricted dissection and each step of the refinement, we consider a separate \emph{boundary graph}. It consists of the grid edges bounding the region and its pieces. For a split of $T_{\seg}$, let $\sigma$ denote the portions in $D$ of the original boundaries involved in that split. All added edges lie on $\partial D$.
+
+If at some step a connected component $C$ of the unmarked vertices in the boundary graph has two marked neighbors $u,v$ of opposite colors, as in Figure~\ref{fig:winding}(c), we construct the middle section $\pi$ of (ii) as follows. We choose a neighbor $x$ of $u$ and a neighbor $y$ of $v$ in $C$. Since $C$ is connected, we can join $x$ to $y$ by a simple path in $C$, possibly a single vertex. Adding the edges $ux$ and $yv$ gives $\pi$. All internal vertices of $\pi$ are unmarked, so $\pi$ avoids $\partial D$ and all shells touching $\partial D$ except possibly at its endpoints. Since $u$ and $v$ each have an unmarked neighbor, neither lies strictly inside a grouped rectangle's shell. Both therefore admit free routes to $\partial D$. If we find $\pi$ at a split of $T_{\seg}$, then $\pi$ follows $\sigma$, which lies on at most $B_{\seg}$ lines and avoids all isolated representative segments, since these lie strictly inside their respective leaf regions. If we find $\pi$ during the refinement of $L\cap D$, then $\pi$ lies in $L$ and hence intersects at most one isolated representative segment. In this case the sides of the current box and the line dividing it add at most three lines in each direction to those supporting the sides of $L$. In either case, each bend of $\pi$ uses a distinct vertex of a local grid with at most $B_{\seg}+3$ lines in each direction. Thus $\pi$ has at most $(B_{\seg}+3)^2$ bends and at most $B_\pi$ segments. The two free paths to $\partial D$ are disjoint, since otherwise we could join their boundary endpoints by a free path of at most eight segments, contradicting our assumption that (i) fails. They intersect $\pi$ only at its endpoints, since each lies in a shell touching $\partial D$ or consists of a single boundary point. Joining them to $\pi$ gives the path in (ii), as shown in Figure~\ref{fig:winding}(d).
+
+Otherwise, no such component occurs in any split of the restricted dissection or in any refinement of $L\cap D$. We color each boundary graph separately. For each connected component $C$ of its unmarked vertices, the marked neighbors of $C$ use at most two consecutive colors on the circle, since no two of them have opposite colors. We give all vertices of $C$ one of these colors, choosing an arbitrary color if $C$ has no marked neighbor. Adjacent vertices now have equal or consecutive colors.
+
+\begin{samepage}
+To count how many times the colors wind around the circle along the boundary of a region $A$, we traverse each outer boundary counterclockwise and each hole boundary clockwise. Equivalently, we traverse each boundary edge in the direction that puts the grid cell belonging to $A$ on the left. We define the \emph{index} $I(A)$ of $A$ as the number of transitions $0\to 1$ minus the number of transitions $1\to 0$ along the entire boundary. Indeed, after canceling any backtracking on the color circle, each full turn contributes $+1$ in the order $0,1,2,3$ and $-1$ in the reverse order. Observe that $I(D)=1$, since the colors $0,1,2,3$ occur in this order as we traverse $\partial D$ counterclockwise.\par
+\end{samepage}
+
+We now follow the recursive subdivision of $D$ described above, first using the restriction of $T_{\seg}$ to $D$ and then refining each $L\cap D$ down to individual grid cells. We will show that at every stage the indices of all the pieces of $D$ sum to $I(D)=1$. Thus after each subdivision step at least one piece has nonzero index. Indeed, whenever we divide a region $A$, the indices of the resulting pieces sum to $I(A)$, since we traverse each shared edge twice in opposite directions.
+
+There is one point to check. We color each boundary graph separately, so the colors on $\partial A$ may change between the step that creates $A$ and the step that divides it. Why does $I(A)$ stay the same? Between successive marked vertices as we traverse the boundary, all intermediate vertices belong to one unmarked component and hence have one color. Together with the endpoints they use at most two consecutive colors, so the contribution of this stretch depends only on the fixed endpoint colors. A boundary component without marked vertices contributes zero.
+
+At the end of the refinement, at least one grid cell has nonzero index. Since the cell has only four edges and the color can change by at most a quarter turn along each edge, the four colors must occur in cyclic order. At least one corner is unmarked, since two marked vertices of the same cell cannot have opposite colors. Let $C$ be the unmarked component containing this corner in the boundary graph of the step that produced the cell. Recall that at this step all vertices of $C$ have the same color. The two neighbors of the corner on the cell have colors opposite to each other and different from the color of the corner. Both must be marked, since an unmarked neighbor would belong to $C$. Thus $C$ has two marked neighbors of opposite colors, contrary to our assumption.
+\end{proof}
+
+
+\restate{thm:dissection}
+
+\begin{proof}
+We apply Lemma~\ref{lem:representatives} to $S$ and fix the resulting representative segments and their dissection $T_{\seg}$. Let $E$ consist of the rectangles that belong to a bad window or whose representative segment is not isolated by $T_{\seg}$. By the lemma, $w(E)\le \frac{\varepsilon}{32}w(S)$.
+
+We want to isolate the rectangles one by one while keeping the boundary complexity bounded and losing at most $\varepsilon w(S)$ in total. As long as $D$ has few sides, we can isolate one rectangle without losing any weight, at the cost of adding a few sides. When $D$ has too many sides, we use Lemma~\ref{lem:winding} to split it into simpler disks. The challenge is to keep the total weight lost in these splits small.
+
+For each disk $D$ with grouped rectangles, we distinguish two cases according to the number of sides of $D$. Let $c_0$ be a sufficiently large constant.
+
+\smallskip
+\noindent\emph{Case 1. $\sides(D)>c_0B_\pi t/\varepsilon$.} We apply Lemma~\ref{lem:winding}. In case~(i) we cut along the separating path with zero weight loss. In case~(ii), we follow the middle section $\pi$ of the path. When we first reach an internal shell $\shell_r$, we look ahead to our last contact with $\shell_r$. We leave a single point of contact unchanged. For two distinct contacts, we keep the portion between them if the path is straight throughout, including at both contacts. Otherwise, we replace that portion by a path along $\partial\shell_r$ with as few bends as possible. We then continue just after the last contact. The modified middle section $\pi'$ consists of at most $3B_\pi$ segments. Let $U$ consist of the internal shells for which we kept the straight segment between the first and last points of contact. We identify each shell with its rectangle.
+
+Even if the path crosses only one shell, the rectangle inside it could carry almost all the weight of $S$. We therefore spend a few extra bends to go around the heaviest rectangles in $U$. This gives us an upper bound on the weight of each rectangle we might still lose.
+
+For each of the $\lceil 100B_\pi t/\varepsilon\rceil$ heaviest rectangles $r$ in $U$ (all of them if there are fewer), we detour along $\partial\shell_r$ (Figure~\ref{fig:detour}). The final path has $O(B_\pi t/\varepsilon)$ segments and intersects every shell in $U$, so no shell in $U$ is ever internal again. We discard the rectangles whose shell interiors the path enters.
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}[picture,x=1.04cm,y=.9cm]
+\def\shells{
+  \foreach \x/\y/\u/\v in {.3/.39/1.49/1.81,1.84/.66/2.75/2.56,3.14/.95/4.56/2.85,4.96/.14/6.13/2.08}
+    \filldraw[fill=fog,draw=sea] (\x,\y) rectangle (\u,\v);
+  \draw[seg] (.3,1.1)--(1.49,1.1) (2.295,.66)--(2.295,2.56) (3.14,1.9)--(4.56,1.9);
+  \draw[seg,dashed] (5.545,.14)--(5.545,2.08);}
+\shells
+\draw[cut,->] (0,1.48)--(6.54,1.48);
+\foreach \x in {2.295,5.545}\fill[rust] (\x,1.48) circle (2.1pt);
+\node[above] at (2.295,2.56) {$a$};
+\node[above] at (5.545,2.08) {$b$};
+\node[tag] at (3.27,-.32) {(a) Before the detour};
+\begin{scope}[shift={(7.75,0)}]
+  \shells
+  \draw[cut,->] (0,1.48)--(3.14,1.48)--(3.14,.95)--(4.56,.95)--(4.56,1.48)--(6.54,1.48);
+  \draw[guide] (3.17,1.48)--(4.53,1.48);
+  \node[below] at (3.85,.94) {$\shell_r$};
+  \node[tag] at (3.27,-.32) {(b) Protecting a heavy rectangle};
+\end{scope}
+\end{tikzpicture}
+\caption{In (a), a horizontal segment intersects two perpendicular representative segments, $a$ and $b$. Only $a$ is isolated in the segment dissection. In (b), the detour along $\partial\shell_r$ protects the heavy rectangle $r$. The path still intersects $\shell_r$, so $\shell_r$ is never internal again.}
+\label{fig:detour}
+\end{figure}
+
+In both cases of Lemma~\ref{lem:winding}, the path has separated endpoints. Each child disk inherits boundary from only one of the two portions of $\partial D$ between these endpoints, since a connection through its interior between the two portions would cross the path. Each portion omits at least $|V(D)|/16$ vertices. Counting also the new corners along the path, each child disk has at most $\frac{15}{16}\sides(D)+O(B_\pi t/\varepsilon)$ sides, strictly fewer than $D$ for our choice of $c_0$.
+
+To bound the weight lost in case~(ii), we consider $\pi'$ just before the detours. Fix a segment $s$ of $\pi$ and consider the portion of $s$ that remains in $\pi'$. The shells of $U$ along this portion occur consecutively among all shells intersected by the line supporting $s$. The segment $s$ spans each of these shells from one side to the opposite side. Thus $s$ intersects every representative segment in these shells that is perpendicular to $s$, even when $s$ follows a side of the shell. By Lemma~\ref{lem:winding}, at most one of these representative segments is isolated.
+
+Consider a weight class with $l\ge 4t$ such shells along $s$. We group the shells in order into disjoint windows of size $t$, leaving fewer than $t$ shells ungrouped. In a bad window all rectangles belong to $E$. In a good window, at least $t/4$ representative segments are perpendicular to $s$. Thus at least $\lfloor l/t\rfloor t/4-1\ge l/8$ of the rectangles belong to $E$, accounting for at least $1/16$ of the total weight of these $l$ rectangles, since weights in the same class differ by a factor of at most two.
+
+We now bound the combined loss from all weight classes with fewer than $4t$ such shells along $s$. Each rectangle we might lose has weight at most $w_*=\varepsilon w(U)/(100B_\pi t)$, since each rectangle we detoured around weighs at least as much. Thus only weight classes $S_j$ with $2^j\le w_*$ can contribute to the loss. As each rectangle in $S_j$ has weight less than $2^{j+1}$, the combined loss along $s$ from these classes is at most
+\[
+  4t\sum_{j:\,2^j\le w_*} 2^{j+1} \le 4t\cdot 4w_*.
+\]
+Since each shell in $U$ is spanned by a single portion of the original path and there are at most $3B_\pi$ such portions in $\pi'$, their total loss from these weight classes is at most $3B_\pi\cdot 4t\cdot 4w_*\le \frac{\varepsilon}{2} w(U)$. Combining the two estimates over all segments of the middle section, we conclude that splitting $D$ along the final separating path discards rectangles of total weight at most $16\,w(U\cap E)+\frac{\varepsilon}{2}w(U)$.
+
+\smallskip
+\noindent\emph{Case 2. $\sides(D)\le c_0B_\pi t/\varepsilon$.} We take a vertical line $\ell$ through the interior of a grouped rectangle's shell, avoiding all vertical sides. Choose a component of $\ell\cap D$ that intersects a grouped rectangle's shell. Let $\shell_r$ be the first such shell we encounter as we traverse this component from top to bottom. Inside $\shell_r$ we draw a slightly smaller rectangular enclosure whose interior contains $r$ and intersects $\ell$. We connect this enclosure to the upper endpoint of the component by a narrow vertical corridor along $\ell$ (Figure~\ref{fig:corridor}). Since $\shell_r$ is the first such shell, we can make the corridor narrow enough to avoid every other grouped rectangle's shell. Cutting out the enclosure and corridor together isolates $r$ with zero weight loss and increases the side count by only $O(1)$.
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}[picture,x=1.04cm,y=.94cm]
+\def\caseDisk{(0,0)--(6.7,0)--(6.7,1.10)--(1.7,1.10)--(1.7,1.72)--(6.7,1.72)--(6.7,5.08)--(0,5.08)--cycle}
+\def\caseFrame{%
+  \filldraw[fill=fog!50,seg] \caseDisk;
+  \foreach \xa/\ya/\xb/\yb in {.32/.4/1.26/2.36,2.38/.26/4.14/.83,4.96/2.09/6.28/2.98,2.25/2.02/3.78/2.59,.42/3.36/1.79/4.55,5.36/3.59/6.32/4.71}{
+    \draw[sea,dashed,thin] (\xa,\ya) rectangle (\xb,\yb);
+    \filldraw[fill=sea!28,draw=sea] (\xa+.12,\ya+.12) rectangle (\xb-.12,\yb-.12);}
+  \draw[sea,dashed,line width=.65pt] (2.31,2.94) rectangle (4.39,4.02);
+  \filldraw[fill=sea!28,draw=sea] (2.62,3.19) rectangle (4.08,3.77);
+  \node at (3.63,3.48) {$r$};
+  \node at (.87,2.83) {$D$};}
+\caseFrame
+\draw[guide] (3.2,-.18)--(3.2,5.38) node[above] {$\ell$};
+\draw[cut,->] (3.2,5.08)--(3.2,4.07);
+\draw[cut] (3.2,4.02)--(3.2,1.72);
+\foreach \y in {5.08,1.72} \fill[rust] (3.2,\y) circle (1.7pt);
+\draw[sea,<-] (4.39,3.71)--(4.79,4.09) node[above] {$\shell_r$};
+\node[tag] at (3.35,-.52) {(a) The first shell from above};
+\begin{scope}[xshift=8.05cm]
+  \caseFrame
+  \def\caseCut{(3.06,5.08)--(3.06,3.90)--(2.46,3.90)--(2.46,3.06)--(4.24,3.06)--(4.24,3.90)--(3.34,3.90)--(3.34,5.08)}
+  \fill[sand] \caseCut--cycle;
+  \filldraw[fill=sea!28,draw=sea] (2.62,3.19) rectangle (4.08,3.77);
+  \node at (3.35,3.48) {$r$};
+  \draw[cut] \caseCut;
+  \draw[ink,<-] (3.36,4.6)--(3.77,4.6) node[right] {corridor};
+  \draw[ink,<-] (4.24,3.34)--(4.72,3.34) node[right] {enclosure};
+  \node[tag] at (3.35,-.52) {(b) Isolating $r$};
+\end{scope}
+\end{tikzpicture}
+\caption{Isolating a rectangle in Case 2. The line $\ell$ intersects $D$ in two components. In the upper component, the corridor reaches the enclosure inside $\shell_r$ without crossing another shell. The cut follows the outline of the corridor and enclosure.}\label{fig:corridor}
+\end{figure}
+
+Since the sets $U$ are pairwise disjoint across the entire dissection tree, the total weight lost is at most $16 w(E) + \frac{\varepsilon}{2} w(S) \le \varepsilon w(S)$ by Equation~\eqref{eq:bad-weight} of Lemma~\ref{lem:representatives}. Since $B_\pi=(B_{\seg}+3)^2+1$ and $t=O(\log(1/\varepsilon))$, the resulting boundary complexity is
+\[
+  O\bigl((B_\pi t/\varepsilon)^2\bigr)
+  = O\bigl((B_{\seg}+3)^4(t/\varepsilon)^2\bigr)
+  = 2^{O(\varepsilon^{-1}\log(1/\varepsilon))}.\qedhere
+\]
+\end{proof}
+
+
+\section{The Segment Dissection Lemma}\label{sec:seg-dissection}
+The goal of this section is to prove Lemma~\ref{lem:seg-dissection}, which we restate here for convenience.
+
+\restate{lem:seg-dissection}
+
+A vertical line crossing many horizontal segments gives them a common order, from bottom to top. If the regions on both sides of the line use this order, we can cut between the same two consecutive segments on both sides without separating the two arms of any segment.
+
+A region may have to agree with two neighbors, so these constraints can form long chains. We join neighboring orders in a bounded number of rounds to control the complexity of the cuts. If a chain returns to its starting point, we partition the order into finite blocks. At each change of scale we preserve the agreements already made, except for segments lost in the new geometric subdivision.
+
+Finally, we choose where to cut. We select corners inherited from previous scales and corners of the partition at the next scale. The first set controls the complexity of each piece. The second lets us separate the pieces at the next scale using a spanning forest.
+
+\subsection{From Combs to Panels}
+
+We may assume that endpoints of different segments have distinct coordinates on each axis. Indeed, since no two segments are collinear, we can break all remaining ties by extending each segment slightly at both ends. We choose the extensions small enough to preserve disjointness and strict containment in the frame. Any dissection that isolates an extended segment also isolates the original one.
+
+\paragraph{Scales.}
+Let $L$ be the integer ratio between successive thresholds. We choose $L$ in Section~\ref{sec:total-loss}. Initially all segments are free. We start with the smallest power of $L$ greater than $n$ and divide the threshold $d$ by $L$ at each step until we reach $L$. At threshold $d$, we repeatedly draw a horizontal or vertical \emph{spine} in the frame crossing at least $d$ free segments and avoiding all earlier spines and their assigned segments. We assign all free segments crossed by the spine to that spine. The spine and its assigned segments form a \emph{comb}. The spine divides each assigned segment into two \emph{arms}, with a common \emph{base} on the spine. Each crossing is transverse and lies in the relative interior of both segments (Figure~\ref{fig:combs}(a)). We choose the supporting coordinate and both end coordinates of each spine to avoid, on their respective axes, all endpoint coordinates of the input and of earlier spines. At each scale we call the spines and assignments just added \emph{new} and the rest \emph{old}.
+
+Once we can add no further spine at threshold $d$, any axis-parallel segment whose relative interior avoids the combs intersects $O(d)$ free segments. Indeed, apart from $O(1)$ endpoint or collinear contacts, a slight shortening and perturbation preserves all crossings. If $d$ crossings remained, we could add another spine. The same bound holds for a segment intersecting the combs in $O(1)$ components, by applying the bound in each gap.
+
+We number the scales $1,\ldots,h$, starting with the first scale at which we add a spine and ending at threshold $L$. If no spine is added, set $h=0$. At scale $i$, let $d_i$ denote the threshold and $\beta_i=\beta(d_i)$ the total number of spines present. We start with the empty scale at $d_0=Ld_1$ (or $L$ if $h=0$), where the same crossing bound holds. A spine introduced at $d$ receives at least $d$ segments and contributes at most $2d$ to the sum below by geometric decay. Thus
+\[
+                         \sum_{i=1}^h d_i\beta_i\le 2n .
+\]
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}[picture,x=.91cm,y=.81cm]
+\def\arms{
+  \foreach \y/\x/\u in {.85/.72/-.42,1.8/1.78/-.58,2.75/3.64/-.36,3.65/4.5/-.48}
+    \draw[seg] (\u,\y)--(\x,\y);
+  \foreach \x/\y/\v in {1/.56/-.34,2.1/2.21/-.55,3.2/1.1/-.45,4.2/3.35/-.32}
+    \draw[seg] (\x,\v)--(\x,\y);
+  \draw[spine] (0,.5)--(0,4) (.7,0)--(4.5,0);}
+\def\outline{(0,.85)--(1,.85)--(1,0)--(4.2,0)--(4.2,3.65)--(0,3.65)--cycle}
+\arms
+\node[above,sea] at (0,4) {$\sigma_1$};
+\node[right,sea] at (4.5,0) {$\sigma_2$};
+\node[tag] at (2,-1.12) {(a) Two combs};
+\begin{scope}[shift={(5.95,0)}]
+  \fill[fog] \outline;
+  \draw[guide] (.72,.85)--(1,.85) (1,.56)--(1,1.8)
+    (1.78,1.8)--(2.1,1.8) (2.1,2.21)--(2.1,2.75)
+    (3.2,1.1)--(3.2,2.75) (3.64,2.75)--(4.2,2.75)
+    (4.2,3.35)--(4.2,3.65);
+  \arms
+  \foreach \x/\y in {1/.85,1/1.8,2.1/1.8,2.1/2.75,3.2/2.75,4.2/2.75,4.2/3.65}
+    \fill[rust] (\x,\y) circle (2pt);
+  \node[tag] at (2,-1.12) {(b) A chain of six cells};
+\end{scope}
+\begin{scope}[shift={(11.75,0)}]
+  \fill[fog] (0,.85)--(1,.85)--(1,0)--(2.62,0)--(2.62,2.48)--(0,2.48)--cycle;
+  \draw \outline;
+  \draw[spine] (0,.85)--(0,3.65) (1,0)--(4.2,0);
+  \draw[seg] (0,1.8)--(1.78,1.8) (0,2.75)--(3.64,2.75)
+             (2.1,0)--(2.1,2.21) (3.2,0)--(3.2,1.1);
+  \draw[rust,densely dashed] (1,.85)--(1.92,1.8)--(2.1,2.38)--(2.62,2.48)
+              --(3.2,2.57)--(3.85,2.75)--(4.2,3.65);
+  \draw[cut] (0,2.48)--(2.62,2.48)--(2.62,0);
+  \fill[rust] (2.62,2.48) circle (2pt);
+  \node[fill=white,inner sep=1pt] at (2.15,3.23) {$(x,y)$};
+  \draw[rust,->,thin] (2.58,3.02)--(2.62,2.56);
+  \node[below] at (1,0) {$a_0$};
+  \node[left] at (0,.85) {$b_0$};
+  \node[tag] at (2,-1.12) {(c) An initial part};
+\end{scope}
+\end{tikzpicture}
+\caption{Two combs, a chain of rectangles and an initial part of a panel. In (b) each dot is a change of label. In (c) the two coordinates of the marked point on the dashed curve have the same level. The shaded box contains two complete arms.}\label{fig:combs}
+\end{figure}
+
+\paragraph{Panels.}
+At each scale we tile the frame into rectangular or L-shaped regions called \emph{panels}. Each panel has at most two designated sides, its \emph{ports}, lying on spines. A panel \emph{supports} an arm if the base lies in the relative interior of a port on the spine and the rest of the arm lies strictly inside the panel.
+
+We order the points of a panel by assigning each point a \emph{level} that is constant along each supported arm. In a rectangle with opposite ports we use height or width as the level. With adjacent ports, after a rotation or reflection, the panel has the form
+\[
+ \Rec(a,b)\setminus\Rec(a_0,b_0), \qquad
+ \Rec(x,y)=[0,x]\times[0,y],\quad 0\le a_0\le a,\quad 0\le b_0\le b.
+\]
+The ports are on the left above $b_0$ and on the bottom to the right of $a_0$. The points up to a given level form the intersection of the panel with a box anchored at the origin (Figure~\ref{fig:combs}(c)). We give $(x,y)$ level $\max\{f(x),g(y)\}$ for strictly increasing piecewise linear $f,g$. For a horizontal arm extending from the left port to $(x',y)$ we require $f(x')<g(y)$. For a vertical arm extending from the bottom port to $(x,y')$ we require $g(y')<f(x)$. Thus each supported arm has constant level, and a level set has at most two straight pieces.
+
+To construct $f$ and $g$, we merge the lists of bases in increasing order along their ports. We compare the lowest remaining left arm with the leftmost remaining bottom arm and take one whose tip falls short of the other's supporting line. At least one does, by disjointness. For a left arm we record its height together with an $x$-coordinate beyond both its tip and the preceding $x$-coordinate, but short of the next bottom base (or $a$ if none remains). We proceed symmetrically for a bottom arm. The resulting pairs increase strictly in both coordinates. For each recorded pair $(x,y)$ we set $f(x)=g(y)$, choosing strictly increasing values for successive pairs and interpolating linearly between them, including the endpoints $(a_0,b_0)$ and $(a,b)$. For a rectangular panel with one port we use the coordinate along that port. With no ports we may use either coordinate in a rectangle, or the same growing box in an L-shaped panel.
+
+\begin{lemma}[Panel Tiling and Transfer]\label{lem:panels}
+If the preceding scale had $q$ panels and unsupported arms altogether, we can tile the frame with $O(q+\beta_i)$ panels, leaving $O(q+\beta_i)$ arms unsupported. Each side of a panel intersects $O(d_i)$ free segments, as does each level set.
+
+Give each level two copies, one for each port, adding dummy ports if needed. For arms supported at both scales the old copies at the bases transfer to the new ones by $O(q+\beta_i)$ monotone interval bijections. No copy is used twice. If both copies at a new level transfer in, they come from the same old panel and level.
+\end{lemma}
+
+\begin{proof}
+\emph{Tiling the frame.} We extend each arm tip and spine end in turn until it first intersects another comb, a previous extension or the frame. The distinct endpoint coordinates ensure that no extension passes through a tip that has yet to be extended. Thus each extension has positive length and ends in a T-junction. An outward ray misses the rest of its own comb, including its extensions. Let $\mathcal{D}$ be the plane graph formed by the extended combs and the frame. The graph $\mathcal{D}$ is connected, since the topmost point on the rightmost vertical line of a detached component could be neither a T nor a crossing. Every corner of a bounded face of $\mathcal{D}$ is a convex right angle. Hence each bounded face is a rectangle.
+
+We label each edge of $\mathcal{D}$ by its comb, with one extra label for the frame. The label is constant along a straight side. Each of the $e$ junctions made by extension gives two corners where the label changes. Each face has at least two changes, since each extended comb is a tree and a single change is impossible. Euler's formula gives $e-\beta_i+1$ faces inside the frame, starting from $\beta_i$ trees and the frame cycle. Thus the excess over two changes per face is $2\beta_i-2$. We set aside as panels without ports the $O(\beta_i)$ faces with excess, a frame corner or a change made by a spine end.
+
+Form a graph on the remaining rectangles. At each T-junction of $\mathcal{D}$ we join the two rectangles in its right-angle sectors if both remain. Each rectangle has at most two neighbors, one per change of label. Along each chain the two labels are unchanged (Figure~\ref{fig:combs}(b)). For parallel spines, say vertical, the changes are horizontal arms hitting the other spine. Each such arm has a single tip. Thus one change occurs on each horizontal side, whose other end is a base. The rectangles of the chain span the gap and follow one another in height order. The same argument applies to two horizontal spines, with width in place of height, and to a spine and the frame.
+
+For perpendicular spines we take their supporting lines as axes. In each rectangle of the chain the two corners without a label change are bases. These corners cannot be opposite. Otherwise each label supplies one base and the incident spine side, so the two spines would intersect at an excluded spine end. Their common side lies on a spine, since an arm has only one base. The opposite side lies on an arm of the other comb and cannot cross its spine. Thus we stay in one quadrant, say the positive one. Each rectangle is the difference of the two origin boxes ending at its changes. At a horizontal tip striking a vertical arm the northwest sector continues to a greater height and the southwest sector to a smaller height or abscissa. The other case is symmetric. The boxes therefore grow along the chain. Neither kind of chain closes, so its ends at the set-aside faces give only $O(\beta_i)$ chains.
+
+The union of the rectangles in each chain forms one panel, with the sides along spines as ports. Only arms on the $O(1)$ end lines per panel can fail to be supported. Indeed, the internal edges have the two chain labels and no spine enters the interior. In the box difference, a left arm above $b_0$ in the port range stops strictly before $a$ by positive extension. One below $b_0$ cannot pass $a_0$. Only the arm at $b_0$ can protrude, and likewise at $a_0$ for bottom arms. A panel side intersects the combs in $O(1)$ components since incoming tips were extended and a spine forms a single interval. In the interior of a panel a level set intersects only supported arms of that level, at most one per port, and possible protrusions. This proves the crossing estimates.
+
+\emph{Keeping old orders.} We call an arm supported at both scales a \emph{continuing arm}. On each port of an old spine, we separate consecutive continuing arms from different old panels by cuts at levels avoiding all bases. We also isolate each formerly unsupported arm that now has support in an interval containing no other arm event. Overlaying old and new ports on each side of each spine gives $O(q+\beta_i)$ cuts, since port interiors on a side are disjoint within each tiling. We use the interpolated box order above for these preliminary cuts, so the pieces are again panels.
+
+On each port we transfer the interval spanned by continuing bases by matching their physical coordinates on the spine. These intervals are disjoint on each side of a spine. With at most one port containing continuing arms, we keep the preliminary order. If both ports come from one old panel, we reuse its level function. The axes and directions for adjacent ports are unchanged. The tip inequalities still hold and the two transfers agree wherever their images overlap.
+
+Suppose the two ports of a new panel come from different old panels. For each port we extend the port perpendicularly to the far side of the old panel and of the new panel. For each port we intersect its two rectangles. Denote the resulting rectangles by $R_1$ and $R_2$, one per port. Each continuing arm, except for its base, lies strictly inside the rectangle for its port. The rectangles $R_1$ and $R_2$ have disjoint interiors since they lie in different old panels. We keep both rectangles intact and tile the rest by extending their sides and the sides of the panel. This gives $O(1)$ rectangles per panel, each with at most one port. No other supported arms occur here, since both spines are old and formerly unsupported arms were isolated. The new sides avoid the supported arms except along ports, so the same crossing bounds hold.
+\end{proof}
+
+\subsection{Joining Orders by Contraction}
+
+Figure~\ref{fig:panels} shows how two orders can constrain a third. On each new spine we overlay the ports on its two sides. Within each overlap we match the copies of levels at equal physical coordinates on the two ports, restricting to the interval spanned by bases supported on both sides. Writing $q$ for the number of panels and unsupported arms at the preceding scale as in Lemma~\ref{lem:panels}, we obtain $O(q+\beta_i)$ monotone bijections between level intervals, which we call \emph{links}. Each copy at a level has at most one partner. A pair of linked copies at a base represents an input segment. When we drop such a pair, we no longer require the dissection to isolate the segment. We keep its arms in the geometric construction. All copies used by new links are free of transferred links. We always allow intervals of any endpoint type, including singletons. All maps between intervals extend to strictly monotone piecewise linear homeomorphisms of the line with finitely many pieces.
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}[picture,x=1cm,y=.94cm,
+  wall/.style={draw=slate!75,line width=.55pt},
+  rod/.style={draw=ink,line width=1.05pt,line cap=round},
+  axisbar/.style={draw=sea,line width=1.9pt,line cap=round},
+  advancing/.style={draw=rust,line width=1.35pt,-{Stealth[length=2.1mm,width=1.8mm]}}]
+  \fill[fog] (0,0) rectangle (11.52,4.87);
+  \draw[wall] (0,3.15)--(7.85,3.15)--(7.85,0)
+    (0,1.56)--(7.85,1.56) (7.85,2.05)--(15.6,2.05)
+    (3.05,3.15)--(3.05,6.6) (6.4,3.15)--(6.4,6.6);
+  \draw[draw=slate,line width=.7pt] (0,0) rectangle (15.6,6.6);
+  % Spines stop short of the panel corners.
+  \foreach \x/\a/\b in {3.05/3.36/6.44,6.4/3.25/6.38}
+    \draw[axisbar] (\x,\a)--(\x,\b);
+  \draw[axisbar] (8.02,2.05)--(15.31,2.05);
+  \draw[axisbar] (.34,1.56)--(7.54,1.56);
+  % Horizontal segments on the two upright spines.
+  \foreach \a/\b/\y in {.42/4.64/3.64,1.32/4.11/4.33,
+      .76/3.86/5.31,.29/4.83/5.88,1.08/3.72/6.23,
+      5.12/7.48/3.38,4.37/8.57/3.98,5.45/9.36/4.43,
+      4.77/11.19/5.38,5.3/9.74/5.79,4.14/12.44/6.15}
+    \draw[rod] (\a,\y)--(\b,\y);
+  % Vertical segments start and end on opposite sides of a horizontal spine.
+  \foreach \x/\a/\b in {.65/.53/2.54,1.43/.22/2.08,2.27/.87/2.72,
+       3.26/.39/2.86,3.95/.67/2.33,4.73/1.02/2.63,5.71/.33/2.49,
+       6.56/.8/2.94,7.25/.49/2.26,8.29/.46/3.7,9.12/.88/4.14,
+       10.02/.26/4.48,10.83/.64/3.61,12.05/.35/5.7,12.91/.72/4.27,
+       13.68/.2/6.21,14.33/.98/3.97,15.02/.54/5.36}
+    \draw[rod] (\x,\a)--(\x,\b);
+  \node[anchor=east,inner sep=2pt] at (4.77,5.38) {$s$};
+  \node[anchor=south,inner sep=2pt] at (12.05,5.7) {$s'$};
+  % Local fronts agree on both sides of each active spine.
+  \draw[cut,line width=1.5pt] (0,4.87)--(11.52,4.87)--(11.52,0);
+  \foreach \x in {1.56,4.3,8.93}
+    \draw[advancing] (\x,4.56)--(\x,5.2);
+  \foreach \y in {1.08,3.24}
+    \draw[advancing] (11.19,\y)--(11.88,\y);
+  \begin{scope}[yshift=-5mm,font=\small]
+    \draw[rod] (.2,0)--(1,0) node[right=2pt] {Input segment};
+    \draw[axisbar] (4.15,0)--(4.95,0) node[right=2pt] {Spine};
+    \draw[fill=fog,draw=sea!55] (7.04,-.14) rectangle (7.8,.14);
+    \node[right=2pt] at (7.8,0) {Initial part};
+    \draw[cut] (11.1,0)--(11.94,0) node[right=2pt] {Level cut};
+  \end{scope}
+\end{tikzpicture}
+\caption{Thick green lines are spines. The orange lines show compatible cuts through the panels. The two arms of $s$ must lie on the same side of the cut, and likewise for $s'$. Thus one order can constrain two others.}
+\label{fig:panels}
+\end{figure}
+
+\paragraph{Strips.}
+Consider the graph whose vertices are pairs consisting of a panel and a level in that panel. Each pair of copies matched by a link gives an edge between the corresponding vertices. At a vertex there is at most one incident edge per copy. A \emph{walk} $W$ follows a link from one copy and continues from the other copy at the level reached. We write $|W|$ for the number of links traversed, counting repetitions.
+
+We divide the level interval of each panel into subintervals called \emph{rows}. A \emph{path strip} $S$ is a list of rows joined in succession by full interval bijections, with consecutive links using different copies at a row. A lone row is allowed. The bijections identify all rows of $S$ with a common interval. The two ends of $S$ are the free copies along the first and last rows. Subdividing the common interval restricts every row of $S$.
+
+A link from the last end of $S$ back to its first end gives an increasing map $\rho$ between subintervals of the common interval. Indeed, we assign a sign to each port according to whether the order of its bases by level agrees with the counterclockwise order along the boundary. The signs within a panel are opposite, and a link has sign minus the product of its two port signs. Around the circuit the product is positive.
+
+\paragraph{A return to the same strip.}
+When we join two distinct strips, we can concatenate their orders. We need a different argument when a link joins the two ends of the same strip over part of their common interval. Write $\rho:I\to J$ for this \emph{return map} on the path strip $S$. Fix a positive integer $b$. We show how to discard at most a $1/b$ fraction of the return pairs representing input segments while creating only $O(b)$ pieces. The key is to store many consecutive blocks as a single interval (Figure~\ref{fig:return-interval}).
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}[x=.87cm,y=.8cm,>=Stealth,font=\small,line cap=round]
+\draw[ink,thick] (0,1.12)--(12.3,1.12);
+\draw[ink,thick] (1,.66)--(13.3,.66);
+\foreach \x/\y in {0/1.12,12.3/1.12,1/.66,13.3/.66}
+  \draw[ink] (\x,\y-.1)--(\x,\y+.1);
+\node[anchor=east] at (-.18,1.12) {$I$};
+\node[anchor=east] at (-.18,.66) {$J$};
+\fill[sand] (0,-.45) rectangle (14,.17);
+\fill[fog] (3,-.45) rectangle (12,.17);
+\foreach \j in {0,...,13}{
+ \node[ink] at (\j+.5,-.14) {\j};
+ \draw[ink!60,thin] (\j,-.45)--(\j,.17);}
+\draw[ink,thin] (0,-.45) rectangle (14,.17);
+\foreach \j in {3,6,9,12} \draw[ink,thick] (\j,-.5)--(\j,.23);
+\foreach \j in {0,1,3,4,6,7,9,10,12}
+ \draw[sea,->,thick] (\j+.5,-.54) to[bend right=55] (\j+1.5,-.54);
+\foreach \j in {2,5,8,11}
+ \draw[rust,->,thick,dashed] (\j+.5,-.54) to[bend right=55] (\j+1.5,-.54);
+\draw[sea,thick] (3,-1.08)--(3,-1.21)--(12,-1.21)--(12,-1.08);
+\node[fill=white,text=sea,inner sep=2.5pt] at (7.5,-1.21) {$U$};
+\end{tikzpicture}
+\caption{A return $\rho(t)=t+1$ on $I=[0,12.3]$ with $b=3$. Box $j$ is $[j,j+1)$. Dashed arrows cross blocks and are dropped. The three whole blocks inside $I\cap J$ stay together as one interval $U$. Only the two ends require subdivision.}
+\label{fig:return-interval}
+\end{figure}
+
+We extend the return map $\rho$ to an increasing piecewise linear homeomorphism of the line. A return pair representing an input segment is an \emph{actual return}. Let $Z$ consist of the endpoints of $I$ and $J$ and both coordinates of every actual return.
+
+\begin{enumerate}
+\item In each component of $\{t:\rho(t)\ne t\}$ intersecting $Z$, use $\rho$ or its inverse, whichever moves to the right. Starting at the leftmost point of $Z$ in the component, iterate until strictly past its rightmost point of $Z$. This takes finitely many steps, since a finite limit in the component would be fixed. The resulting consecutive half-open intervals, called \emph{elementary intervals}, are carried one onto the next. In particular every moving actual pair joins successive intervals.
+\item Choose a residue class uniformly modulo $b$ and cut at the corresponding boundaries between consecutive elementary intervals in each list. The resulting \emph{blocks} have at most $b$ intervals each. Drop pairs across the cuts. Each actual pair is lost with probability at most $1/b$. In the gaps between the lists, where all actual returns are fixed points, use ordinary intervals as blocks, splitting these gaps also at the endpoints of $I,J$ and making any such endpoints there singletons.
+\end{enumerate}
+
+Let $U$ be the union of whole blocks in $I\cap J$. This is one interval, possibly empty. Over $U$ both ends were occupied, so no other link attaches. We set aside the rows of $S$ restricted to $U$ as one \emph{cyclic strip}. Within a moving block we list the rows once per interval in return order, using the inverse if necessary. This opens the block into one path of at most $b$ times as many rows (Figure~\ref{fig:cycle}). For an ordinary block the row coordinate already agrees at every required return.
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}[picture,x=.85cm,y=.67cm]
+  \fill[fog,rounded corners=3pt] (-.45,-.45) rectangle (3.45,2.45);
+  \fill[sand,rounded corners=3pt] (3.55,-.45) rectangle (7.45,2.45);
+  \foreach \j in {1,2,3}
+    \node[left] at (-.5,\j-1) {$r_{\j}$};
+  \foreach \i in {0,...,7}{
+    \draw[seg,->] (\i,0)--(\i,1.9);
+    \foreach \j in {0,1,2}\fill[ink] (\i,\j) circle (1.8pt);
+    \node[above,font=\footnotesize] at (\i,2.37) {$I_{\i}$};
+  }
+  \foreach \i in {0,1,2,4,5,6}
+    \draw[sea,thick,->] (\i+.08,1.85)--(\i+.93,.14);
+  \draw[cut,dashed,->] (3.08,1.85)--(3.93,.14);
+  \node[tag] at (3.5,-1.56) {(a) Two blocks of a cyclic strip};
+  \draw[slate,thick,->] (7.95,1)--(9.05,1);
+  \begin{scope}[shift={(10,0)}]
+    \foreach \i in {0,1,2,3}{
+       \fill[fog,rounded corners=2pt] (-.46,2.95-1.04*\i) rectangle (3.45,2.14-1.04*\i);
+       \node[right,font=\footnotesize] at (3.57,2.54-1.04*\i) {$I_{\i}$};
+    }
+    \foreach \i in {0,2}{
+       \foreach \j in {1,2,3}
+         \node[inner sep=1pt] (a\i\j) at (1.5*\j-1.5,2.54-1.04*\i) {$r_{\j}$};
+       \draw[seg,->] (a\i1)--(a\i2);
+       \draw[seg,->] (a\i2)--(a\i3);
+    }
+    \foreach \i in {1,3}{
+       \foreach \j in {1,2,3}
+         \node[inner sep=1pt] (a\i\j) at (4.5-1.5*\j,2.54-1.04*\i) {$r_{\j}$};
+       \draw[seg,->] (a\i1)--(a\i2);
+       \draw[seg,->] (a\i2)--(a\i3);
+    }
+    \draw[sea,thick,->] (a03)--(a11);
+    \draw[sea,thick,->] (a13)--(a21);
+    \draw[sea,thick,->] (a23)--(a31);
+    \node[tag] at (1.78,-1.56) {(b) Opening the first block};
+  \end{scope}
+\end{tikzpicture}
+\caption{Opening a block with $b=4$ and three rows. Each dot stands for one interval. The dashed return would go into another block. The twelve pieces of the first block form a single path, so one common order suffices.}\label{fig:cycle}
+\end{figure}
+
+Outside the interval $U$ of whole blocks, only $O(b)$ subdivisions are needed to make every remaining return join distinct strips. Indeed, the symmetric difference of $I$ and $J$ lies between corresponding endpoints and their images, one iterate step at each end. Each such step intersects only a bounded number of elementary intervals, since its endpoints belong to $Z$. At most two further blocks are cut by the ends of $I\cap J$. Split these fringes into elementary intervals, separating endpoints if needed. No fixed return remains there and each moving return changes interval. Intersect each source interval with the preimages of the target intervals, keeping only restrictions needed for actual pairs. Monotonicity gives $O(b)$ restrictions. No return pair left after the cuts joins $U$ to its complement.
+
+\paragraph{Maintaining several versions.}
+A segment assigned at a coarse scale can occur in the orders at many finer scales. Losing a constant fraction of all assigned segments at every scale would therefore be too expensive. We maintain $m$ versions of the links on the same panels, where $m$ is a sufficiently large constant multiple of $1/\varepsilon$, rounded up. At each endpoint of a newly linked pair we omit the pair in a version in which the incident path is longest. This limits the length of the paths we create, and we charge the omissions only to newly assigned segments. In the end we choose one version for the entire construction.
+
+We use blocks of at most $m^2$ elementary intervals in the return construction. Let $\mathcal S$ be the set of input segments. For each version $j$, let $\mathcal S_j$ consist of the segments in $\mathcal S$ whose links are never rejected in version $j$. In particular, $\mathcal S_j$ includes the segments that are never assigned to a spine.
+
+\begin{lemma}[Joining the New Links]\label{lem:linear-update}
+There exist $m$ versions of the strip construction across all scales with the following properties.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+\item Each strip has at most $m^{O(m)}$ rows.
+\item Let $q_i$ be the total number of panels, unsupported arms and rows at scale $i$, summed over all versions. Then $q_0=O(m)$ and, for $i\ge 1$,
+\[
+ q_i\le m^{O(m)}(q_{i-1}+\beta_i).
+\]
+\item The average number of excluded segments satisfies
+\[
+  \frac1m\sum_{j=1}^m |\mathcal S\setminus\mathcal S_j|=O(n/m).
+\]
+In version $j$, the two arms of each assigned segment in $\mathcal S_j$ remain linked for as long as both are supported, starting at the scale of assignment.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We construct the versions by induction on the scale. To prove \textup{(i)}, we show a stronger bound on the lengths of walks. A walk $W$ is \emph{available} in a version if it follows a path strip or takes at most $m^2u$ steps in a cyclic strip with $u$ rows. For this length bound we allow every return within the cyclic strip, even across blocks or in an ordinary block.
+
+The links in all versions are subsets of one matching on copies. We transfer this matching wherever possible and add the new links. The more versions share a walk, the smaller the upper bound on its length. More precisely, for a fixed absolute constant $c$ we maintain the invariant
+\begin{equation}\label{eq:walk-inv}
+  |W|+1\le m^{c(m-r)}
+  \qquad\text{if the walk $W$ is available in $r\ge 1$ versions.}
+\end{equation}
+At scale zero each version consists of the frame ordered by height, with one row and no links. Thus $q_0=O(m)$ and~\eqref{eq:walk-inv} holds since every walk has length zero. Assume that~\eqref{eq:walk-inv} holds at scale $i-1$. A walk along the rows of a strip visits every row in order, so each strip at the preceding scale has $m^{O(m)}$ rows.
+
+\emph{Transfer.}
+For each path strip $S$ at the preceding scale we overlay the transfer intervals of Lemma~\ref{lem:panels} in the common coordinate of $S$. On each resulting interval we know which copies transfer and to which ports. We transfer every link whose two endpoints transfer. If the copies of a level go to different panels, we split the path at that level. By Lemma~\ref{lem:panels}, distinct old levels never merge, so the resulting rows are disjoint. We fill unused intervals with single rows.
+
+For a cyclic strip we open each moving block containing a subdivision point and apply the path rule there. An ordinary block can be subdivided directly since its required returns are fixed points. On each remaining interval $V$ of whole blocks the transfer decisions are constant. If the circuit stays intact, we keep the cyclic strip over $V$. Otherwise we break the circuit at a missing link or a split row. Every remaining path uses at most one return. The return map $\rho$ restricted to pairs in $V$ has domain $V\cap \rho^{-1}(V)$. Without this return the two ends lie on separate paths. We split these paths at the endpoints of the domain and its image, respectively, and join the matching parts. Here we may use the full return between coordinates in $V$, as allowed in~\eqref{eq:walk-inv}. Thus every walk in a resulting path lifts to an available old walk. Every required return lay within one block, so none with both endpoints transferred is lost.
+
+Each endpoint of a transfer interval affects at most $m^2$ intervals per row in one strip, which has $m^{O(m)}$ rows by~\eqref{eq:walk-inv}. Hence the total size after transfer is at most $m^{O(m)}(q_{i-1}+\beta_i)$.
+
+\emph{An omission at each end.}
+At each endpoint of a new pair, omit the pair in the version with the longest path from the other copy, breaking ties by version index. Since lengths are constant on each end interval, it suffices to overlay the path ends of all versions on the new links. Each pair is omitted in at most two versions, at average cost at most $2v/m$.
+
+\emph{Contraction.}
+In each version we call the remaining new links \emph{pending}. We repeat the following round until at most $v/m$ pairs representing newly assigned segments remain pending.
+\begin{enumerate}
+\item Subdivide each path strip $S$ at the endpoints of the pending links on its two ends. On each resulting strip at most one pending map uses each end. The restriction returning to the same strip is a single interval by monotonicity. Such a return uses opposite ends, since its copies lie on opposite sides of a spine. Apply the return construction with block size $m^2$ to this restriction and set the cyclic strip aside.
+\item We use a variant of the random mate rule for list contraction~\cite[Section~III-A]{ArgeGS10}. Each remaining path strip independently chooses one of its two ends with equal probability. We join two strips along a pending link if both strips choose the ends incident to that link. We restrict the strips to the matched subintervals and keep the unmatched pieces separately. These operations are compatible since each coordinate has at most one partner at its chosen end.
+\end{enumerate}
+Each pending pair entering the second step joins distinct strips, so its chance of being used is $1/4$. We fix the block boundaries so that the loss in the first step is at most its expectation, then fix the choices of ends so that at least a quarter of the remaining pairs are joined. Thus the number of pending pairs falls by at least a quarter per round and $O(\log m)$ rounds suffice. The return construction discards at most $v/m^2$ pairs per round. We discard the remaining pending pairs when we stop. Including the omissions, the average loss is at most
+\[
+  2v/m+O(v\log m/m^2)+v/m=O(v/m).
+\]
+
+For the size estimate, regard a whole path strip as one interval with two ends. A subdivision point on one end splits at most one pending link there. Thus the first step increases the number of strips and pending links by at most a factor of $O(m^2)$, counting each strip once, including those set aside. The second step increases this count by at most a constant factor. Over all rounds the factor is $m^{O(\log m)}$.
+
+\emph{Length of the walks.}
+Each round at most doubles the number of transferred paths in a path strip. In a newly closed circuit the closing step is new and replaces the two free ends. Each circuit edge occurs at most $m^2$ times in the availability test. Hence an available walk $W$ uses at most $m^2 2^{O(\log m)}=m^{O(1)}$ new steps.
+
+Suppose $W$ is available in $r$ versions and uses a new step. Let $W_0$ be a longest subwalk of $W$ using only old steps, possibly of length zero. Splitting $W$ at its new steps gives $|W|+1\le m^c(|W_0|+1)$ for a sufficiently large absolute constant $c$. Consider a new step adjacent to $W_0$. The version omitting this step at the common endpoint lies outside the $r$ versions and had at least $|W_0|$ old steps in the same direction. They are the very same steps, since all versions use a common matching. If $|W_0|>0$, they lift uniquely to one old walk available in at least $r+1$ versions. By induction $|W_0|+1\le m^{c(m-r-1)}$. This also holds if $|W_0|=0$, since $r<m$. This proves~\eqref{eq:walk-inv} for $W$. Walks without new steps inherit the bound directly. Following the rows of each new strip as above proves \textup{(i)} at scale $i$. Counting these rows in the size estimate proves \textup{(ii)}.
+
+\emph{Excluded segments.}
+Since each segment is assigned at most once, the average losses $O(v/m)$ sum to $O(n/m)$. For $s\in\mathcal S_j$ with both arms supported at assignment, version $j$ links the two copies at the base. Each transfer preserves this link while both arms are supported, proving \textup{(iii)}.
+\end{proof}
+
+\subsection{Choosing and Combining the Cuts}\label{sec:grouping}
+
+Fix a version $j$ from Lemma~\ref{lem:linear-update}. We start with the set $\mathcal S_j$ of segments whose links were never rejected in this version. At any stage, the \emph{surviving segments} are those in $\mathcal S_j$ that we have not yet discarded. At each scale we will group tiles into regions, order the points of each region, and cut at selected positions in that order. We first bound the cost of separating the groups. We then choose the cuts inside each group so that the regions obtained at successive scales fit together in a dissection.
+
+\paragraph{Tiles and groups.}
+At each scale $i>0$ we discard the $O(q_i)$ segments with unsupported arms or bases at row endpoints. A row represents the region between its endpoint levels, with $O(1)$ components and sides. For each strip $S$, take the union of the regions represented by its rows. We call each component of this union a \emph{tile}. There are $O(q_i)$ tiles. Every surviving assigned segment lies strictly inside one tile. Its two arms have been supported since assignment, so their rows are linked by Lemma~\ref{lem:linear-update}\textup{(iii)}. The arms lie at interior levels of these rows, which together cover a neighborhood of the base.
+
+Let $G_i$ be the \emph{tile adjacency graph} at scale $i$. Two tiles are adjacent if they share a boundary interval of positive length. Contracting the grid cells of each tile shows that $G_i$ is planar. We remove a vertex separator from $G_i$. The tiles in each remaining connected component form a \emph{group}, and each removed tile forms a group by itself (Figure~\ref{fig:grouping}). The \emph{region} of a group is the union of its tiles. At scale zero there is just one group, whose region is the frame.
+
+We can make the loss at group boundaries at most $m^{-am}d_iq_i$ for any fixed $a>0$, while keeping at most $m^{O(m)}$ tiles in each group. To see this, apply the planar separator theorem of Lipton and Tarjan~\cite[Theorem~3]{LiptonT80} with equal vertex costs. To limit each component to $t$ tiles, it suffices to remove $O(q_i/\sqrt{t})$ tiles. If $G_i$ already has at most $t$ vertices we remove none. The closed sides of the removed tiles cover all interfaces between groups, including the endpoints. Each tile uses at most $m^{O(m)}$ rows by Lemma~\ref{lem:linear-update}\textup{(i)}, and each row side intersects $O(d_i)$ free segments by Lemma~\ref{lem:panels}. Thus choosing $t$ to be a sufficiently large fixed power of $m^m$ gives the desired bound. The exponent in the row count is independent of $a$. We specify how to choose $a$ and then $L$ in Section~\ref{sec:total-loss}.
+
+\begin{figure}[!b]
+\centering
+\begin{tikzpicture}[picture,x=.90cm,y=.96cm]
+\def\parts{
+  \foreach \i/\j in {1/0,2/1,3/2}
+     \fill[sand] (\i,\j) rectangle ++(1,1);}
+\def\bars{
+  \draw[spine] (.26,2.46)--(2.72,2.46);
+  \node[above,sea,inner sep=1pt] at (1.47,2.46) {$s$};
+  \node[above,ink,inner sep=1pt] at (.81,1.36) {$s'$};}
+\parts
+\foreach \i in {1,...,4} \draw[slate,thin] (\i,0)--(\i,3);
+\foreach \j in {1,2} \draw[slate,thin] (0,\j)--(5,\j);
+\draw[seg] (0,0) rectangle (5,3);
+\bars
+\draw[seg] (.38,1.36)--(4.63,1.36);
+\node[tag] at (2.5,-.51) {(a) Strip components};
+\begin{scope}[shift={(5.7,0)}]
+  \foreach \i in {0,...,4} \draw[slate] (\i+.5,.5)--(\i+.5,2.5);
+  \foreach \j in {0,...,2} \draw[slate] (.5,\j+.5)--(4.5,\j+.5);
+  \foreach \i in {0,...,4} \foreach \j in {0,1,2}{
+     \ifnum\i>\j\relax
+       \filldraw[draw=ink,fill=white,thick] (\i+.5,\j+.5) circle (3.1pt);
+     \else
+       \fill[sea] (\i+.5,\j+.5) circle (3.3pt);
+     \fi}
+  \foreach \i/\j in {1/0,2/1,3/2}
+       \fill[rust] (\i+.5,\j+.5) circle (4pt);
+  \node[tag] at (2.5,-.51) {(b) A vertex separator};
+\end{scope}
+\begin{scope}[shift={(11.4,0)}]
+  \fill[fog] (0,0)--(1,0)--(1,1)--(2,1)--(2,2)--(3,2)--(3,3)--(0,3)--cycle;
+  \parts
+  \foreach \i/\j in {1/0,2/1,3/2}
+      \draw[cut] (\i,\j) rectangle ++(1,1);
+  \draw[seg] (0,0) rectangle (5,3);
+  \bars
+  \draw[ink,densely dashed,thick] (.38,1.36)--(4.63,1.36);
+  \draw[cut] (1.87,1.23)--(2.13,1.49) (1.87,1.49)--(2.13,1.23);
+  \node[tag] at (2.5,-.51) {(c) Five groups};
+\end{scope}
+\end{tikzpicture}
+\caption{In the tile adjacency graph $G_i$ in (b), each orange vertex represents a tile that forms a group by itself. In (c) the free segment $s$ crosses only internal boundaries. Segment $s'$ intersects a group boundary and is charged at this scale.}
+\label{fig:grouping}
+\end{figure}
+
+\paragraph{Ordering a group.}
+Let $A$ be the union of the tiles in a group. We represent the order within the region $A$ by a real-valued coordinate, the \emph{rank}. Points of equal rank occur together in the order. The \emph{prefix} $A_{<r}$ is the closure of the open region of points of rank less than $r$. The difference of two nested prefixes is a \emph{slab}. We call the part of a slab that we subdivide further its \emph{active piece}.
+
+
+\begin{lemma}[Cuts Within a Group]\label{lem:group-cuts}
+Let $A$ be the region of a group of tiles at scale $i$, and let $M$ be a finite set of points in its interior. We can choose $k\le |M|/L^2$ prefixes that yield a dissection of $A$ of boundary complexity $m^{O(m)}$ such that \textup{(i)} at most $k+1$ leaves are designated as active, each containing at most $L^2$ points of $M$ in its interior, and \textup{(ii)} all but at most $m^{O(m)}d_i k$ of the surviving segments in $A$ lie strictly inside active leaves.
+\end{lemma}
+
+\begin{proof}
+We order the tiles in $A$ arbitrarily. Within a tile we use the strip coordinate. In a cyclic strip we order the blocks by position and use the common coordinate of the opened path within each block. We assign consecutive real intervals to the tiles and, within each tile, to its blocks. Rescaling the common coordinate linearly into each interval gives the rank. Thus both arms of each surviving assigned segment have the same rank. A singleton block takes zero length. We keep the order of the full strip even when using only one of its tiles. At scale zero we order the frame by height.
+
+The prefix $A_{<r}$ consists of whole tiles and at most one partial tile. Completed blocks form one interval per row, and in the current block there are at most $m^2$ further intervals per row. Since $A$ contains $m^{O(m)}$ tiles with $m^{O(m)}$ rows each, the grid bound gives $m^{O(m)}$ sides for a prefix or a slab, independently of the number of blocks.
+
+To cut at rank $r$, we charge all free segments intersecting row boundaries in the participating strips. In a cyclic strip we also charge the segments intersecting a level at the cut or at an endpoint of an elementary interval of the block containing the cut. At a tie we include both neighboring blocks and any intervening singleton. For a path strip we use the level of the cut in each row and the row's end levels. These \emph{level cuts} comprise $m^{O(m)}$ straight pieces. Each level in a panel intersects at most two surviving assigned segments, one per port. Indeed, the only point of a supported arm on the panel boundary is its base, and the two supporting panels fill a neighborhood of the base. Each straight piece and each row side intersects $O(d_i)$ free segments. Thus a cut at rank $r$ costs at most $m^{O(m)}d_i$ segments. Each remaining free segment stays inside one row away from the dividing levels. Both arms of each remaining assigned segment lie strictly on the same side of the cut, with a neighborhood of the base covered on that side.
+
+\paragraph{Choosing the prefixes.}
+Give each point $x\in M$ its rank in the order just constructed. If $x$ lies on a seam, approach $x$ inside one of the incident open pieces where the rank is continuous and use the limiting rank. Such a piece exists because there are only finitely many rows, blocks and elementary intervals. On each piece the rank extends continuously to its closure. The point $x$ lies on one of the level cuts for its rank. If $x$ lies strictly inside a slab, its rank lies between the slab's endpoint ranks, inclusively, by taking the same limit inside the slab.
+
+Order the points of $M$ by rank and choose the prefix $A_{<r}$ at the rank $r$ of every $L^2$-th point, choosing each rank only once. This gives $k\le |M|/L^2$ prefixes. We charge the segments intersecting the level cuts at each chosen rank once in the entire region $A$. To deal with ties, even when a level disappears on taking closures, cover the level cuts at each chosen rank by thin closed rectangles avoiding all surviving segments. This is possible since every segment intersecting these cuts has just been charged.
+
+Separate the slabs in order by binary splits, cutting off one slab at a time from the remainder of $A$. Within each slab, set aside as a single leaf the union of the portions covered by the rectangles at its two ends, if nonempty. The remainder, if nonempty, is the active piece of the slab. Only points of $M$ strictly between successive chosen ranks can lie in its interior, with the analogous convention at an uncut end. Hence there are at most $k+1$ active leaves, each containing at most $L^2$ such points in its interior. Every surviving segment lies strictly inside an active leaf. Each split uses at most two prefix boundaries, the boundary of $A$ and $m^{O(m)}$ covering rectangles. The grid bound thus gives boundary complexity $m^{O(m)}$, independently of $L$.
+\end{proof}
+
+
+We now choose the sets of points so that the cuts provided by Lemma~\ref{lem:group-cuts} can be combined across scales. We charge each chosen prefix only once, even if earlier cuts subdivide the region of its group into many pieces.
+
+\begin{lemma}[Combining Cuts Across Scales]\label{lem:combine-cuts}
+Fix a version $j$ from Lemma~\ref{lem:linear-update} and the constant $a>0$ governing the loss at group boundaries. We can choose the point sets in Lemma~\ref{lem:group-cuts} so that the resulting cuts yield a dissection of the frame of boundary complexity $m^{O(m)}$. If $p_i$ is the total number of prefixes chosen at scale $i$, the dissection isolates all but at most
+\begin{equation}\label{eq:cut-loss}
+  O\biggl(\sum_{i=1}^{h}q_i\biggr)
+  +m^{-am}\sum_{i=1}^{h}d_iq_i
+  +m^{O(m)}\sum_{i=0}^{h}d_i p_i
+\end{equation}
+of the segments in $\mathcal S_j$.
+\end{lemma}
+
+\begin{proof}
+\emph{Choosing the point sets.}
+We form the groups of tiles at all scales first and proceed from the coarsest scale to the finest. For each group region $A$ at scale $i$ let $M_A$ consist of the following points in the interior of $A$.
+\begin{itemize}
+\item All corners of active pieces from earlier scales.
+\item All corners of group regions at scale $i+1$ if $i<h$, and one point on each surviving segment in $A$ if $i=h$.
+\end{itemize}
+We apply Lemma~\ref{lem:group-cuts} with $M=M_A$ to the entire region $A$. At scale $i$ we discard at most $m^{O(m)}d_i p_i$ segments at the chosen prefixes. Restricting the cuts to pieces of earlier scales introduces no further losses, since every surviving segment already lies strictly on one side of each cut. The first term of~\eqref{eq:cut-loss} counts losses at unsupported arms and row endpoints, the second at group boundaries, and the third at the chosen prefixes. It remains to bound the boundary complexity of the dissection.
+
+\begin{figure}[!tb]
+\centering
+\begin{tikzpicture}[picture,x=1.04cm,y=.78cm]
+\def\clipped{(.45,1.35)--(1.6,1.35)--(1.6,.55)--(5.95,.55)--(5.95,2.65)--(4.4,2.65)--(4.4,3.55)--(.45,3.55)--cycle}
+\def\marks{\foreach \x/\y in {1.6/1.35,4.4/2.65}{
+ \draw[cut] (\x-.105,\y-.14)--(\x+.105,\y+.14) (\x-.105,\y+.14)--(\x+.105,\y-.14);}}
+\fill[fog] \clipped;
+\draw[guide] (0,1.35)--(1.6,1.35)--(1.6,.08)--(6.4,.08)--(6.4,2.65)
+  --(4.4,2.65)--(4.4,4.05)--(0,4.05)--cycle;
+\draw[sea,thick] (.45,.55) rectangle (5.95,3.55);
+\draw[seg] \clipped;
+\marks
+\node at (2.68,2.28) {$E$};
+\node[rust,above right] at (4.4,2.65) {$z$};
+\node[tag] at (3.2,-.41) {(a) Inherited corners};
+\begin{scope}[shift={(7.75,0)}]
+  \fill[fog] \clipped;
+  \foreach \x in {.91,1.29,1.97,2.36,4.75,5.21,5.62}
+    \draw[sea] (\x,.1)--(\x,4.02);
+  \draw[sea] (0,2.22)--(1.97,2.22) (4.75,1.48)--(6.45,1.48);
+  \filldraw[fill=sand,draw=sea,thick] (2.85,1.21) rectangle (4.12,2.38);
+  \foreach \x/\y in {.91/2.22,1.29/2.22,1.97/2.22,4.75/1.48,5.21/1.48,5.62/1.48,2.85/1.21,2.85/2.38,4.12/1.21,4.12/2.38}
+    \fill[rust] (\x,\y) circle (2.35pt);
+  \draw[seg] \clipped;
+  \node at (3.45,.88) {$P$};
+  \node[tag] at (3.2,-.41) {(b) Restricting the next partition};
+\end{scope}
+\end{tikzpicture}
+\caption{In (a) the crosses mark inherited corners of the entry region $E$, including the reflex corner $z$. In (b) the orange dots mark corners and junctions of the next partition inside the region $P$. Many parallel chords can cross $P$ without contributing a single dot.}
+\label{fig:overlay}
+\end{figure}
+
+\paragraph{Bounding the inherited complexity.}
+An \emph{entry region} $E$ at scale $i$ is a component of the intersection of a group region $A$ at scale $i$ with one active piece from each earlier scale. At scale zero the only entry region is the frame. We claim that every entry region has $O(L^2)$ sides.
+
+For $i>0$, let $X$ be the active piece from scale $i-1$ in this intersection. At a reflex corner $z$ of $E$, each region in the intersection contains at least three quadrants. Thus each region either has a reflex corner at $z$ or contains $z$ in its interior. The group region $A$ and the active piece $X$ together have $m^{O(m)}$ corners, at most $L^2$ for our choice of $L$. Every other reflex corner of $E$ is a corner of an earlier active piece strictly inside $X$ (Figure~\ref{fig:overlay}(a)). These corners belong to the point set chosen for the group containing $X$ at scale $i-1$. Thus by Lemma~\ref{lem:group-cuts}\textup{(i)} at most $L^2$ of them lie in the interior of $X$. Summing the angles along the boundary curves of $E$ shows that convex corners outnumber reflex corners by at most four. This proves the claim.
+
+Restrict the dissection of $A$ from Lemma~\ref{lem:group-cuts} to the entry region $E$ by intersecting each node region with $E$ and omitting empty pieces and trivial splits. At each split the boundaries lie on $O(L^2)$ grid lines, since we choose $L$ larger than the local complexity bound. The grid bound gives $O(L^4)$ sides per split. For each active leaf region $Y$ of the dissection of $A$, let $P=E\cap Y$. We consider only nonempty intersections.
+
+\paragraph{Separating the next groups.}
+For each group of tiles at scale $i+1$, let $A'$ be the union of its tiles. The components of $A'\cap P$, taken over all such groups, are precisely the entry regions for the next scale inside $P$. Their number may be arbitrarily large. However, every corner or junction of their interfaces in the interior of $P$ is a corner of some region $A'$. All these points belong to $M_A$, so at most $L^2$ lie inside the active piece $Y$ and hence inside $P$ (Figure~\ref{fig:overlay}(b)).
+
+Let $G(P)$ be the adjacency graph of the new entry regions in $P$, with two regions adjacent if they share a boundary interval of positive length. We show that only $O(L^4)$ edges of $G(P)$ lie outside a spanning forest $F$. Start with the plane graph formed by the boundary of $P$. Subdivide its edges at the ends of the incoming interfaces and add the interior corners and junctions of the interfaces as isolated vertices. The plane graph still has only $O(L^4)$ connected components. Insert the straight interface edges one by one, without subdividing a straight segment at a point of degree two. Each edge joins two components or creates a face, by Euler's formula. At most $|V(G(P))|$ faces are created, since each new face inside $P$ contains a new entry region. Thus $|E(G(P))|\le |V(G(P))|+O(L^4)$. By grid connectivity, $G(P)$ has one connected component per component of $P$, and hence $O(L^4)$ components. This proves the bound on the edges outside $F$.
+
+Root each tree of the spanning forest $F$. Separate the trees and then separate the child subtrees at each vertex one by one. The boundary of any region produced in this process lies on $\partial P$, on the sides of entry regions incident to edges outside $F$, and on the sides of at most two further entry regions, those of the current vertex and its parent. Indeed, any tree edge across the cut is incident to one of these two vertices. Each entry region has $O(L^2)$ sides, so the grid bound gives boundary complexity polynomial in $L$. No split divides an entry region of the next scale.
+
+\paragraph{The last scale.}
+Every surviving segment lies strictly inside one region $P$, as does the point chosen on it for $M_A$. Since $P\subseteq Y$, Lemma~\ref{lem:group-cuts}\textup{(i)} implies that $P$ contains at most $L^2$ surviving segments. Take disjoint small closed rectangular neighborhoods of them strictly inside $P$. Separate those boxes and the remainder in one step. The sum of the side counts is polynomial in $L$. This works also when $h=0$. Since we will take $L=m^{O(m)}$, the claimed boundary complexity follows.
+\end{proof}
+
+
+\subsection{Bounding the Total Loss}\label{sec:total-loss}
+
+\begin{proof}[Conclusion of the proof of Lemma~\ref{lem:seg-dissection}]
+We may assume $n\ge 1$, since the empty input requires no cuts. Fix a version and apply Lemma~\ref{lem:combine-cuts}. We first bound the size of the construction independently of the groups. We then choose the group size to control losses at group boundaries and the scale ratio $L$ to control losses at prefix cuts.
+
+\paragraph{Size of the construction.}
+Recall that $q_i$ counts panels, unsupported arms and rows across all versions. At scale zero $q_0=O(m)$. Multiplying the recurrence of Lemma~\ref{lem:linear-update}\textup{(ii)} by $d_i$ and summing over the positive scales gives
+\[
+ \sum_{i=1}^{h}d_iq_i
+ \le m^{O(m)}\biggl(n+\frac{1}{L}\sum_{i=1}^{h}d_iq_i\biggr).
+\]
+Here we used $\sum_{i=1}^h d_i\beta_i\le 2n$, $d_1\le n$ if $h>0$, and $d_i=d_{i-1}/L$. Once $L$ exceeds twice the factor on the right, we can absorb the last term. Thus
+\[
+ \sum_{i=1}^{h}d_iq_i\le m^{O(m)}n,
+ \qquad
+ \sum_{i=1}^{h}q_i\le m^{O(m)}n/L,
+\]
+where the second estimate uses $d_i\ge L$. These bounds are independent of the grouping of tiles.
+
+\paragraph{Group boundaries.}
+We can now fix the constant $a$ in Section~\ref{sec:grouping} large enough that $m^{-am}\sum_{i=1}^{h}d_iq_i\le n/m$. This fixes the size bound for a group of tiles and hence the exponents in Lemma~\ref{lem:group-cuts}, independently of $L$.
+
+\paragraph{Prefix cuts.}
+Give each point in $M_A$ weight $d_i$ when the group region $A$ is at scale $i$. Summing the bound $k\le |M_A|/L^2$ from Lemma~\ref{lem:group-cuts} over all such regions gives $L^2p_i\le\sum_A|M_A|$. We bound the total weight of the selected points according to their origin.
+
+Each corner of a group region at scale $i>0$ is chosen at most once at the preceding scale, at weight $Ld_i$. There are $O(q_i)$ groups at scale $i$, each with $m^{O(m)}$ corners. The total weight of these corners is therefore at most $m^{O(m)}Ln$. The points on surviving segments at the last scale contribute at most $Ln$.
+
+At scale $i$ there are $O(q_i+p_i)$ active pieces, one per group plus at most one per chosen prefix. Each has $m^{O(m)}$ corners. A corner chosen at every later scale contributes at most $d_i/(L-1)$ by geometric decay. Summing over the active pieces and using $d_0\le Ln$ gives
+\[
+ L^2\sum_{i=0}^{h}d_i p_i
+ \le m^{O(m)}\biggl(Ln+\frac{1}{L-1}\sum_{i=0}^{h}d_i p_i\biggr).
+\]
+Choose $L$ to be a sufficiently large fixed power of $m^m$. Absorbing the last term yields $\sum_{i=0}^{h}d_i p_i\le m^{O(m)}n/L$. Thus the first and third terms of~\eqref{eq:cut-loss} together are at most $n/m$ for this choice of $L$. All exponents used to choose $L$ were fixed before this choice.
+
+By Lemma~\ref{lem:linear-update}\textup{(iii)}, the number of segments outside $\mathcal S_j$ averages $O(n/m)$ over the versions $j$. The average total loss is therefore $O(n/m)$, at most $\varepsilon n$ for our choice of $m$. Some version isolates at least $(1-\varepsilon)n$ segments. By Lemma~\ref{lem:combine-cuts}, its dissection has boundary complexity
+\[
+  B_{\seg}=m^{O(m)}=2^{O(\varepsilon^{-1}\log(1/\varepsilon))}.\qedhere
+\]
+\end{proof}
+
+
+\phantomsection
+\addcontentsline{toc}{section}{\refname}
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{4pt}
+
+\bibitem{AdamaszekHW19}
+Anna Adamaszek, Sariel Har-Peled, and Andreas Wiese.
+\newblock Approximation schemes for independent set and sparse subsets of polygons.
+\newblock {\em Journal of the ACM}, 66(4):29:1--29:40, 2019. \href{https://doi.org/10.1145/3326122}{\nolinkurl{doi:10.1145/3326122}}.
+
+\bibitem{AdamaszekW13}
+Anna Adamaszek and Andreas Wiese.
+\newblock Approximation schemes for maximum weight independent set of rectangles.
+\newblock In {\em Proceedings of the 54th Annual IEEE Symposium on Foundations of Computer Science (FOCS)}, pages 400--409, 2013. \href{https://doi.org/10.1109/FOCS.2013.50}{\nolinkurl{doi:10.1109/FOCS.2013.50}}.
+
+\bibitem{AgarwalKS98}
+Pankaj K. Agarwal, Marc van Kreveld, and Subhash Suri.
+\newblock Label placement by maximum independent set in rectangles.
+\newblock {\em Computational Geometry}, 11(3--4):209--218, 1998. \href{https://doi.org/10.1016/S0925-7721(98)00028-5}{\nolinkurl{doi:10.1016/S0925-7721(98)00028-5}}.
+
+\bibitem{AgarwalM06}
+Pankaj K. Agarwal and Nabil H. Mustafa.
+\newblock Independent set of intersection graphs of convex objects in 2D.
+\newblock {\em Computational Geometry}, 34(2):83--95, 2006. \href{https://doi.org/10.1016/j.comgeo.2005.12.001}{\nolinkurl{doi:10.1016/j.comgeo.2005.12.001}}.
+
+\bibitem{ArgeGS10}
+Lars Arge, Michael T. Goodrich, and Nodari Sitchinava.
+\newblock Parallel external memory graph algorithms.
+\newblock In {\em Proceedings of the IEEE International Symposium on Parallel and Distributed Processing (IPDPS)}, pages 1--11, 2010. \href{https://doi.org/10.1109/IPDPS.2010.5470440}{\nolinkurl{doi:10.1109/IPDPS.2010.5470440}}.
+
+\bibitem{BanikRR26}
+Aritra Banik, Rajiv Raman, and Saurabh Ray.
+\newblock Geometric optimization parameterized by piercing complexity.
+\newblock In {\em Proceedings of the 53rd International Colloquium on Automata, Languages, and Programming (ICALP)}, LIPIcs 374, pages 21:1--21:16, 2026. \href{https://doi.org/10.4230/LIPIcs.ICALP.2026.21}{\nolinkurl{doi:10.4230/LIPIcs.ICALP.2026.21}}.
+
+\bibitem{BlasiusHKWW25}
+Thomas Bl\"asius, Jean-Pierre von der Heydt, S\'andor Kisfaludi-Bak, Marcus Wilhelm, and Geert van Wordragen.
+\newblock Structure and independence in hyperbolic uniform disk graphs.
+\newblock In {\em Proceedings of the 41st International Symposium on Computational Geometry (SoCG)}, LIPIcs 332, pages 21:1--21:16, 2025. \href{https://doi.org/10.4230/LIPIcs.SoCG.2025.21}{\nolinkurl{doi:10.4230/LIPIcs.SoCG.2025.21}}.
+
+\bibitem{ChalermsookC09}
+Parinya Chalermsook and Julia Chuzhoy.
+\newblock Maximum independent set of rectangles.
+\newblock In {\em Proceedings of the 20th Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, pages 892--901, 2009. \href{https://doi.org/10.1137/1.9781611973068.97}{\nolinkurl{doi:10.1137/1.9781611973068.97}}.
+
+\bibitem{ChalermsookW21}
+Parinya Chalermsook and Bartosz Walczak.
+\newblock Coloring and maximum weight independent set of rectangles.
+\newblock In {\em Proceedings of the 32nd Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, pages 860--868, 2021. \href{https://doi.org/10.1137/1.9781611976465.54}{\nolinkurl{doi:10.1137/1.9781611976465.54}}.
+
+\bibitem{Chan03}
+Timothy M. Chan.
+\newblock Polynomial-time approximation schemes for packing and piercing fat objects.
+\newblock {\em Journal of Algorithms}, 46(2):178--189, 2003. \href{https://doi.org/10.1016/S0196-6774(02)00294-8}{\nolinkurl{doi:10.1016/S0196-6774(02)00294-8}}.
+
+\bibitem{ChanH12}
+Timothy M. Chan and Sariel Har-Peled.
+\newblock Approximation algorithms for maximum independent set of pseudo-disks.
+\newblock {\em Discrete \& Computational Geometry}, 48(2):373--392, 2012. \href{https://doi.org/10.1007/s00454-012-9417-5}{\nolinkurl{doi:10.1007/s00454-012-9417-5}}.
+
+
+\bibitem{ChuzhoyE16}
+Julia Chuzhoy and Alina Ene.
+\newblock On approximating maximum independent set of rectangles.
+\newblock In {\em Proceedings of the 57th Annual IEEE Symposium on Foundations of Computer Science (FOCS)}, pages 820--829, 2016. \href{https://doi.org/10.1109/FOCS.2016.92}{\nolinkurl{doi:10.1109/FOCS.2016.92}}.
+
+\bibitem{CslovjecsekPW24}
+Jana Cslovjecsek, Micha{\l} Pilipczuk, and Karol W{\k{e}}grzycki.
+\newblock Parameterized approximation for maximum weight independent set of rectangles and segments.
+\newblock In {\em Proceedings of the 32nd Annual European Symposium on Algorithms (ESA)}, LIPIcs 308, pages 43:1--43:18, 2024. \href{https://doi.org/10.4230/LIPIcs.ESA.2024.43}{\nolinkurl{doi:10.4230/LIPIcs.ESA.2024.43}}.
+
+\bibitem{DornPBF10}
+Frederic Dorn, Eelko Penninkx, Hans L. Bodlaender, and Fedor V. Fomin.
+\newblock Efficient exact algorithms on planar graphs: Exploiting sphere cut decompositions.
+\newblock {\em Algorithmica}, 58(3):790--810, 2010. \href{https://doi.org/10.1007/s00453-009-9296-1}{\nolinkurl{doi:10.1007/s00453-009-9296-1}}.
+
+\bibitem{DujmovicMW17}
+Vida Dujmovi{\'c}, Pat Morin, and David R. Wood.
+\newblock Layered separators in minor-closed graph classes with applications.
+\newblock {\em Journal of Combinatorial Theory, Series B}, 127:111--147, 2017. \href{https://doi.org/10.1016/j.jctb.2017.05.006}{\nolinkurl{doi:10.1016/j.jctb.2017.05.006}}.
+
+\bibitem{GajjalaKRR26}
+Rishikesh Gajjala, Arindam Khan, Rajiv Raman, and Saurabh Ray.
+\newblock A $(2+\varepsilon)$-approximation for weighted rectangle packing and a linear bound for coloring rectangles.
+\newblock {\em Hexagon preprint}, 2026. \href{https://hexagonmath.org/2612.01383v2}{\nolinkurl{hexagon:2612.01383v2}}.
+
+\bibitem{GajjalaRR26}
+Rishikesh Gajjala, Rajiv Raman, and Saurabh Ray.
+\newblock Guillotine cuts for rectangle packings and independent sets.
+\newblock {\em arXiv preprint}, 2026. \href{https://doi.org/10.48550/arXiv.2612.06102}{\nolinkurl{doi:10.48550/arXiv.2612.06102}}.
+
+\bibitem{GalvezKMMPW26}
+Waldo G{\'a}lvez, Arindam Khan, Mathieu Mari, Tobias M{\"o}mke, Madhusudhan Reddy Pittu, and Andreas Wiese.
+\newblock A $(2+\varepsilon)$-approximation algorithm for maximum independent set of rectangles.
+\newblock {\em ACM Transactions on Algorithms}, 22(4):33:1--33:31, 2026. \href{https://doi.org/10.1145/3820880}{\nolinkurl{doi:10.1145/3820880}}.
+
+\bibitem{GrandoniKW19}
+Fabrizio Grandoni, Stefan Kratsch, and Andreas Wiese.
+\newblock Parameterized approximation schemes for independent set of rectangles and geometric knapsack.
+\newblock In {\em Proceedings of the 27th Annual European Symposium on Algorithms (ESA)}, LIPIcs 144, pages 53:1--53:16, 2019. \href{https://doi.org/10.4230/LIPIcs.ESA.2019.53}{\nolinkurl{doi:10.4230/LIPIcs.ESA.2019.53}}.
+
+\bibitem{IngervoK26}
+Eliel Ingervo and S\'andor Kisfaludi-Bak.
+\newblock Recognizing subgraphs of regular tilings.
+\newblock In {\em Proceedings of the 37th International Symposium on Algorithms and Computation (ISAAC)}, LIPIcs 399, pages 39:1--39:16, 2026. \href{https://doi.org/10.4230/LIPIcs.ISAAC.2026.39}{\nolinkurl{doi:10.4230/LIPIcs.ISAAC.2026.39}}.
+
+\bibitem{LiptonT80}
+Richard J. Lipton and Robert Endre Tarjan.
+\newblock Applications of a planar separator theorem.
+\newblock {\em SIAM Journal on Computing}, 9(3):615--627, 1980. \href{https://doi.org/10.1137/0209046}{\nolinkurl{doi:10.1137/0209046}}.
+
+\bibitem{MarxP22}
+D\'aniel Marx and Micha{\l} Pilipczuk.
+\newblock Optimal parameterized algorithms for planar facility location problems using Voronoi diagrams.
+\newblock {\em ACM Transactions on Algorithms}, 18(2):13:1--13:64, 2022. \href{https://doi.org/10.1145/3483425}{\nolinkurl{doi:10.1145/3483425}}.
+
+\bibitem{Mitchell24}
+Joseph S. B. Mitchell.
+\newblock Approximating maximum independent set for rectangles in the plane.
+\newblock {\em SIAM Journal on Computing}, published online, 2024. \href{https://doi.org/10.1137/22M1475521}{\nolinkurl{doi:10.1137/22M1475521}}.
+
+\end{thebibliography}
+
+\end{document}

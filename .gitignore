@@ -1,0 +1,10 @@
+.lake/
+.lean/
+.lax/
+*.olean
+*.ilean
+*.aux
+*.log
+*.out
+*.synctex.gz
+build-output.json
