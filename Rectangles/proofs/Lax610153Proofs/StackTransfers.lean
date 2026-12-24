@@ -18,22 +18,22 @@ private theorem stack_set_twice (s : Config) (r : Stack) (x y : List Bool) :
   by_cases eq : q = r <;> simp [Config.set, eq]
 
 @[simp] theorem stack_set_main (m l r c x : List Bool) :
-    (stacks m l r c).set .main x = stacks x l r c := by
+    (mkStackConfig m l r c).set .main x = mkStackConfig x l r c := by
   funext q
   cases q <;> rfl
 
 @[simp] theorem stack_set_left (m l r c x : List Bool) :
-    (stacks m l r c).set .left x = stacks m x r c := by
+    (mkStackConfig m l r c).set .left x = mkStackConfig m x r c := by
   funext q
   cases q <;> rfl
 
 @[simp] theorem stack_set_right (m l r c x : List Bool) :
-    (stacks m l r c).set .right x = stacks m l x c := by
+    (mkStackConfig m l r c).set .right x = mkStackConfig m l x c := by
   funext q
   cases q <;> rfl
 
 @[simp] theorem stack_set_count (m l r c x : List Bool) :
-    (stacks m l r c).set .count x = stacks m l r x := by
+    (mkStackConfig m l r c).set .count x = mkStackConfig m l r x := by
   funext q
   cases q <;> rfl
 
@@ -98,24 +98,24 @@ theorem stack_flip (src dest : Stack) (ne : src ≠ dest) (a : List Bool)
     simpa only [flipStack, time] using run
 
 private theorem stack_dup_bit (b : Bool) (m l r c : List Bool) :
-    Runs (dupBit b) (stacks m (b :: l) r c) (stacks (b :: m) l (b :: r) c) 3 := by
-  have pop : Runs (.pop .left) (stacks m (b :: l) r c) (stacks m l r c) 1 := by
-    simpa using (Runs.pop (r := .left) (s := stacks m (b :: l) r c) (b := b) (rest := l) rfl)
-  have pushMain : Runs (.push .main b) (stacks m l r c) (stacks (b :: m) l r c) 1 := by
-    simpa [stacks] using (Runs.push (stacks m l r c) .main b)
-  have pushRight : Runs (.push .right b) (stacks (b :: m) l r c)
-      (stacks (b :: m) l (b :: r) c) 1 := by
-    simpa [stacks] using (Runs.push (stacks (b :: m) l r c) .right b)
+    Runs (dupBit b) (mkStackConfig m (b :: l) r c) (mkStackConfig (b :: m) l (b :: r) c) 3 := by
+  have pop : Runs (.pop .left) (mkStackConfig m (b :: l) r c) (mkStackConfig m l r c) 1 := by
+    simpa using (Runs.pop (r := .left) (s := mkStackConfig m (b :: l) r c) (b := b) (rest := l) rfl)
+  have pushMain : Runs (.push .main b) (mkStackConfig m l r c) (mkStackConfig (b :: m) l r c) 1 := by
+    simpa [mkStackConfig] using (Runs.push (mkStackConfig m l r c) .main b)
+  have pushRight : Runs (.push .right b) (mkStackConfig (b :: m) l r c)
+      (mkStackConfig (b :: m) l (b :: r) c) 1 := by
+    simpa [mkStackConfig] using (Runs.push (mkStackConfig (b :: m) l r c) .right b)
   exact .seq pop (.seq pushMain pushRight)
 
 theorem stack_dup_reverse (a m r c : List Bool) :
-    Runs dupReverse (stacks m a r c) (stacks (a.reverse ++ m) [] (a.reverse ++ r) c)
+    Runs dupReverse (mkStackConfig m a r c) (mkStackConfig (a.reverse ++ m) [] (a.reverse ++ r) c)
       (5*a.length+1) := by
   induction a generalizing m r with
   | nil => exact .stop (.skip _) rfl
   | cons b a ih =>
     have decision : Runs (.branch .left .topTrue (dupBit true) (dupBit false))
-        (stacks m (b :: a) r c) (stacks (b :: m) a (b :: r) c) 4 := by
+        (mkStackConfig m (b :: a) r c) (mkStackConfig (b :: m) a (b :: r) c) 4 := by
       cases b
       · exact .no rfl (stack_dup_bit false m a r c)
       · exact .yes rfl (stack_dup_bit true m a r c)

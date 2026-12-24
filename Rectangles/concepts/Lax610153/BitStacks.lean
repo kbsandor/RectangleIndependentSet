@@ -23,13 +23,13 @@ inductive Stack where
 
 abbrev Config := Stack → List Bool
 
-def stacks (main left right count : List Bool) : Config
+def mkStackConfig (main left right count : List Bool) : Config
   | .main => main
   | .left => left
   | .right => right
   | .count => count
 
-def initial (x : List Bool) : Config := stacks x [] [] []
+def initial (x : List Bool) : Config := mkStackConfig x [] [] []
 
 def Config.set (s : Config) (r : Stack) (x : List Bool) : Config :=
   fun q => if q = r then x else s q

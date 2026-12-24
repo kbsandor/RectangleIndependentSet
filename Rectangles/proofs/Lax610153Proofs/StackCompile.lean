@@ -6,7 +6,7 @@ open Lax610153.BitTree Lax610153.BitStacks
 
 private theorem stack_push_main (b : Bool) (tail : List Bool) :
     Runs (.push .main b) (initial tail) (initial (b :: tail)) 1 := by
-  simpa [initial, stacks] using Runs.push (initial tail) .main b
+  simpa [initial, mkStackConfig] using Runs.push (initial tail) .main b
 
 private theorem stack_pop_main (b : Bool) (tail : List Bool) :
     Runs (.pop .main) (initial (b :: tail)) (initial tail) 1 := by

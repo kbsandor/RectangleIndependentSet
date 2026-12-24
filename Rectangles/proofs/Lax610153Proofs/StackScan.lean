@@ -7,7 +7,7 @@ private def direction (right : Bool) : Stack :=
   if right then .right else .left
 
 private def shelf (right : Bool) (main output other count : List Bool) : Config :=
-  if right then stacks main other output count else stacks main output other count
+  if right then mkStackConfig main other output count else mkStackConfig main output other count
 
 private theorem shelf_main (right : Bool) (m o a c : List Bool) :
     shelf right m o a c .main = m := by
@@ -126,15 +126,15 @@ private theorem scan_one (right : Bool) (x : T) (tail output other : List Bool) 
 /-- Scan exactly one prefix tree onto the left stack, in reverse order. -/
 theorem stack_scan_left (x : T) (tail l r : List Bool) :
     ∃ t ≤ 7 * size x + 2,
-      Runs (scan .left) (stacks (bits x ++ tail) l r [])
-        (stacks tail ((bits x).reverse ++ l) r []) t :=
+      Runs (scan .left) (mkStackConfig (bits x ++ tail) l r [])
+        (mkStackConfig tail ((bits x).reverse ++ l) r []) t :=
   scan_one false x tail l r
 
 /-- Scan exactly one prefix tree onto the right stack, in reverse order. -/
 theorem stack_scan_right (x : T) (tail l r : List Bool) :
     ∃ t ≤ 7 * size x + 2,
-      Runs (scan .right) (stacks (bits x ++ tail) l r [])
-        (stacks tail l ((bits x).reverse ++ r) []) t :=
+      Runs (scan .right) (mkStackConfig (bits x ++ tail) l r [])
+        (mkStackConfig tail l ((bits x).reverse ++ r) []) t :=
   scan_one true x tail r l
 
 end Lax610153Proofs

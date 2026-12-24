@@ -16,10 +16,10 @@ theorem stack_drop (x : T) (tail : List Bool) :
     ∃ u ≤ 9*size x+3, Runs dropTree (initial (bits x ++ tail)) (initial tail) u := by
   obtain ⟨cost, bound, run⟩ := stack_scan_left x tail [] []
   simp only [List.append_nil] at run
-  have finish : Runs (clear .left) (stacks tail (bits x).reverse [] []) (initial tail)
+  have finish : Runs (clear .left) (mkStackConfig tail (bits x).reverse [] []) (initial tail)
       (2*size x+1) := by
     simpa [initial, stack_bits_length] using
-      (stack_clear .left (bits x).reverse (stacks tail (bits x).reverse [] []) rfl)
+      (stack_clear .left (bits x).reverse (mkStackConfig tail (bits x).reverse [] []) rfl)
   exact ⟨_, by omega, .seq run finish⟩
 
 theorem stack_swap (x y : T) (tail : List Bool) :
@@ -28,16 +28,16 @@ theorem stack_swap (x y : T) (tail : List Bool) :
   obtain ⟨costX, boundX, runX⟩ := stack_scan_left x (bits y ++ tail) [] []
   obtain ⟨costY, boundY, runY⟩ := stack_scan_right y tail (bits x).reverse []
   simp only [List.append_nil] at runX runY
-  have backX : Runs (flipStack .left .main) (stacks tail (bits x).reverse (bits y).reverse [])
-      (stacks (bits x ++ tail) [] (bits y).reverse []) (4*size x+1) := by
-    simpa [stacks, stack_bits_length] using
+  have backX : Runs (flipStack .left .main) (mkStackConfig tail (bits x).reverse (bits y).reverse [])
+      (mkStackConfig (bits x ++ tail) [] (bits y).reverse []) (4*size x+1) := by
+    simpa [mkStackConfig, stack_bits_length] using
       (stack_flip .left .main (by decide) (bits x).reverse
-        (stacks tail (bits x).reverse (bits y).reverse []) rfl)
-  have backY : Runs (flipStack .right .main) (stacks (bits x ++ tail) [] (bits y).reverse [])
+        (mkStackConfig tail (bits x).reverse (bits y).reverse []) rfl)
+  have backY : Runs (flipStack .right .main) (mkStackConfig (bits x ++ tail) [] (bits y).reverse [])
       (initial (bits y ++ (bits x ++ tail))) (4*size y+1) := by
-    simpa [stacks, initial, stack_bits_length] using
+    simpa [mkStackConfig, initial, stack_bits_length] using
       (stack_flip .right .main (by decide) (bits y).reverse
-        (stacks (bits x ++ tail) [] (bits y).reverse []) rfl)
+        (mkStackConfig (bits x ++ tail) [] (bits y).reverse []) rfl)
   exact ⟨_, by omega, .seq runX (.seq runY (.seq backX backY))⟩
 
 theorem stack_copy (x : T) (tail : List Bool) :
@@ -45,18 +45,18 @@ theorem stack_copy (x : T) (tail : List Bool) :
       Runs copyTree (initial (bits x ++ tail)) (initial (bits x ++ (bits x ++ tail))) u := by
   obtain ⟨cost, bound, run⟩ := stack_scan_left x tail [] []
   simp only [List.append_nil] at run
-  have dup : Runs dupReverse (stacks tail (bits x).reverse [] [])
-      (stacks (bits x ++ tail) [] (bits x) []) (5*size x+1) := by
+  have dup : Runs dupReverse (mkStackConfig tail (bits x).reverse [] [])
+      (mkStackConfig (bits x ++ tail) [] (bits x) []) (5*size x+1) := by
     simpa [stack_bits_length] using stack_dup_reverse (bits x).reverse tail [] []
-  have reverseCopy : Runs (flipStack .right .left) (stacks (bits x ++ tail) [] (bits x) [])
-      (stacks (bits x ++ tail) (bits x).reverse [] []) (4*size x+1) := by
-    simpa [stacks, stack_bits_length] using
-      (stack_flip .right .left (by decide) (bits x) (stacks (bits x ++ tail) [] (bits x) []) rfl)
-  have addCopy : Runs (flipStack .left .main) (stacks (bits x ++ tail) (bits x).reverse [] [])
+  have reverseCopy : Runs (flipStack .right .left) (mkStackConfig (bits x ++ tail) [] (bits x) [])
+      (mkStackConfig (bits x ++ tail) (bits x).reverse [] []) (4*size x+1) := by
+    simpa [mkStackConfig, stack_bits_length] using
+      (stack_flip .right .left (by decide) (bits x) (mkStackConfig (bits x ++ tail) [] (bits x) []) rfl)
+  have addCopy : Runs (flipStack .left .main) (mkStackConfig (bits x ++ tail) (bits x).reverse [] [])
       (initial (bits x ++ (bits x ++ tail))) (4*size x+1) := by
-    simpa [stacks, initial, stack_bits_length] using
+    simpa [mkStackConfig, initial, stack_bits_length] using
       (stack_flip .left .main (by decide) (bits x).reverse
-        (stacks (bits x ++ tail) (bits x).reverse [] []) rfl)
+        (mkStackConfig (bits x ++ tail) (bits x).reverse [] []) rfl)
   exact ⟨_, by omega, .seq run (.seq dup (.seq reverseCopy addCopy))⟩
 
 end Lax610153Proofs
