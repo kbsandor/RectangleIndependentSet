@@ -8,3 +8,5 @@
 *.out
 *.synctex.gz
 build-output.json
+
+lake-manifest.json
