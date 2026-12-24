@@ -4,6 +4,8 @@ Sándor Kisfaludi-Bak
 
 - [Manuscript (PDF)](Rectangle-Dissections-23.pdf) and [LaTeX source](Rectangle-Dissections-23.tex).
 - [Lean development and Lax submission](Rectangles/), including the annotated manuscript and declaration map.
+- [Published paper on Hexagon (version 1)](https://hexagonmath.org/2612.07260v1).
+- [Verified Lean formalization on Lax](https://laxarchive.org/lax-610153/index.html).
 
 The geometric dissection and approximation guarantees, and a binary running-time bound, are verified in Lean 4.33.0. The main formalized result is `Lax610153Proofs.faster_rectangle_time_of_valid` in [ClosedTheorems.lean](Rectangles/proofs/Lax610153Proofs/ClosedTheorems.lean). It gives a deterministic four-stack binary program with a (1−ε)-approximation and bit complexity n^(2^O(ε⁻¹ log(1/ε))) poly(N). Multitape Turing-machine simulation with constant overhead is a standard mathematical consequence, not a separately formalized theorem.
 
