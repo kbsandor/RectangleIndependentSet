@@ -1,4 +1,4 @@
-Draft 19 source lines	Official Lax concept ID	Lean theorems in Lax610153Proofs	Scope
+Draft 20 source lines	Official Lax concept ID	Lean theorems in Lax610153Proofs	Scope
 109-109	Lax610153.Definitions	occupied_disjoint_iff_of_valid independent_iff_of_valid	
 115-115	Lax610153.Ranking	rank_proper_of_valid independent_iff_of_valid rectangle_rank_sort	Endpoint ranking and comparison count.
 117-126	Lax610153.RectangleTheorems	rectangle_approximation faster_rectangle_time_of_valid	Theorem 1.1. Line 123 (footnote at operations) maps to Lax610153Proofs.faster_rectangle_time_of_valid in ClosedTheorems.lean. See inner_exponent_bound for the exponent. The multitape simulation is external. A single mixed-cost execution is unproved.
