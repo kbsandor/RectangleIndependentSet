@@ -1,91 +1,91 @@
-Draft 20 source lines	Official Lax concept ID	Lean theorems in Lax610153Proofs	Scope
-109-109	Lax610153.Definitions	occupied_disjoint_iff_of_valid independent_iff_of_valid	
-115-115	Lax610153.Ranking	rank_proper_of_valid independent_iff_of_valid rectangle_rank_sort	Endpoint ranking and comparison count.
-117-126	Lax610153.RectangleTheorems	rectangle_approximation faster_rectangle_time_of_valid	Theorem 1.1. Line 123 (footnote at operations) maps to Lax610153Proofs.faster_rectangle_time_of_valid in ClosedTheorems.lean. See inner_exponent_bound for the exponent. The multitape simulation is external. A single mixed-cost execution is unproved.
-222-222	Lax610153.Faster	machine_rounding on_header	
-226-226	Lax610153.Regions	count_sides	
-228-228	Lax610153.Dissection	disk_splitting	
-230-236	Lax610153.RectangleTheorems	rectangle_dissection	The geometric result is stated for ranked inputs.
-240-240	Lax610153.RectangleTheorems	rectangle_approximation	Approximation and counted weight operations. See lines 273–276 for separate cost statements.
-242-277	Lax610153.DynamicProgram	ranked_approximation run_eq_answer	The correctness argument uses the dissection bound. Runtime qualifications are given separately below.
-245-248	Lax610153.Dissection	ranked_approximation	
-250-253	Lax610153.GridDescriptions	snap_region enumerate_exact_of_ranked_proper	
-255-263	Lax610153.Tabulation	run_eq_answer	
-265-271	Lax610153.DynamicProgram	ranked_approximation	
-273-274	Lax610153.WeightStages	staged_operations_bound rectangle_stage_programs	Five binary stages and the sum of their allowances with the weight count. Tape assembly into one mixed-cost execution is unproved.
-274-274	Lax610153.WeightOperations	weighted_search_eq weighted_search_bound	Exact counted additions and comparisons of weight sums, including the exhaustive branch.
-276-276	Lax610153.BinaryTime	faster_rectangle_time_of_valid	The concept supplies the encoding. The actual program theorem is faster_rectangle_time_of_valid in ClosedTheorems.lean. It returns Faster.rectangles on four binary stacks, with a polynomial factor in input length.
-283-287	Lax610153.SegmentDissection	segment_dissection_lemma	Positive-length disjoint segments with distinct supporting lines. Endpoint ties are allowed.
-291-291	Lax610153.Shells	make_shells free_representatives	
-314-314	Lax610153.ShellWindows	count_windows	
-316-322	Lax610153.PreparedShells	representative_segments	
-324-340	Lax610153.ShellWindows	choose_directions orientation_tail representatives_of_segment_bound	
-325-325	Lax610153.SegmentTrees	weighted_segments	
-327-327	Lax610153.AxisWindows	count_windows	
-344-346	Lax610153.Winding	winding_walk	
-349-355	Lax610153.ShortSeparatingPath	short_separating_path	Separate statement of Lemma 3.3. The main construction also uses the winding argument directly.
-483-513	Lax610153.Winding	winding_walk short_separating_path	
-483-488	Lax610153.GridNetwork	winding_network	
-490-490	Lax610153.LinkChains	erase_loops	
-496-502	Lax610153.GridNetwork	guided_middle network_path	
-505-512	Lax610153.Winding	tree_zero extend_colors	
-516-516	Lax610153.RectangleTheorems	rectangle_dissection	
-518-614	Lax610153.DiskCuts	fast_lift_grid disk_recursion	
-518-519	Lax610153.PreparedShells	representative_segments	
-521-526	Lax610153.DiskCuts	fast_local_cuts corridor_partition	
-528-530	Lax610153.Detours	heavy_detours	
-558-558	Lax610153.DiskCuts	balanced_partition	
-560-568	Lax610153.PreparedShells	passage_long passage_charge	
-608-614	Lax610153.Dissection	disk_recursion fast_lift_grid	
-620-620	Lax610153.SegmentDissection	segment_dissection_lemma	
-630-630	Lax610153.SegmentDissection	extend_endpoints	
-632-637	Lax610153.Combs	fast_history fast_history_charge	
-686-687	Lax610153.Panels	panel_lemma	
-689-696	Lax610153.Sweeps	provisional_panels	
-698-702	Lax610153.PanelLemma	panel_lemma transfer_step copy_transfer	
-704-720	Lax610153.Transfer	geometric_transfer coherent_transfer overlay_count link_count	
-707-713	Lax610153.Groups	assemble_panels	
-717-719	Lax610153.Copies	copy_transfer	
-724-724	Lax610153.Update	transfer_step	
-776-777	Lax610153.Walks	common_walk	Common matching for the scale records. The actual sheet invariant is in lines 888–896.
-779-779	Lax610153.Strips	path_prefix_rows	
-781-781	Lax610153.Orientation	return_extension MateRound.reads_all	
-783-784	Lax610153.FiniteBlocks	finite_block_shift finite_return_subdivision	
-813-818	Lax610153.FiniteBlocks	finite_elementary_intervals finite_elementary_image finite_block_shift finite_cut_numbering	The finite cut is extended to orbit coordinates with identical decisions on sampled return pairs.
-820-820	Lax610153.CyclicStrip	finite_block_interval whole_interval MateRound.one_core MateRound.stored_rings	The cyclic representation uses whole blocks of that compatible numbering.
-865-865	Lax610153.FiniteBlocks	finite_return_subdivision MateRound.test_chart MateRound.rest_separated	The fringe cover has at most 2b+4 intervals. Refinement separates remaining return partners.
-867-870	Lax610153.StripFamily	joining_new_links	
-872-886	Lax610153.RowAccounting	joining_versions joining_new_links joining_row_history joining_parameters	One history of sheets. The exclusion bound also pays for losses of support.
-888-928	Lax610153.StripSchedule	fast_history next_sheet linear_update MateRound.mate_update joining_versions	The scale records use a neutral policy. The sheets use finite blocks and simultaneous mating.
-888-896	Lax610153.StripFamily	family_start first_sheet frozen_invariant joining_parameters strip_intervals	The scale records use a neutral policy. The sheets use finite blocks and simultaneous mating.
-891-896	Lax610153.Availability	frozen_invariant active_invariant joining_parameters	The invariant is for certified walks in the actual layers. Its base is 20s³, with s = m².
-898-903	Lax610153.CycleDivision	family_divide transferred_paths active_lift protect_transfer frozen_walk	
-905-906	Lax610153.MixedUpdate	indexed_lengths active_scores omitted_domains mate_actual_losses	
-908-917	Lax610153.RandomMate	MateRound.next_stage MateRound.iterate_stages MateRound.can_contract	
-911-911	Lax610153.FiniteBlocks	MateRefine.refine_strip_ends MateRound.event_unique MateRound.all_cores MateRound.stored_guard MateRound.guard_or_rest	Each actual return is charged once. A whole cyclic core retains protected links.
-912-912	Lax610153.Strips	random_mate MateRound.choose_ends MateTiling.mate_tiling MateRound.mate_join	A single assignment acts across all remaining strips. The successor covers unmatched pieces as well.
-914-917	Lax610153.MixedUpdate	random_mate mate_rounds MateRound.stage_loss mate_actual_losses	At most three quarters remain pending each round. The total charge is at most 4v for fresh links across versions.
-919-919	Lax610153.MixedCost	MateRound.price_round MateRound.step_budget render_size joining_row_bound	
-921-924	Lax610153.Availability	MateWalk.mate_step_bound MateCycleWalk.cycle_walk_bound MateRound.cyclic_step_budget frozen_invariant MateRound.mate_update	The full cyclic return is available for up to m² passes. The old 125m² step cap is unused.
-926-928	Lax610153.StripFamily	protect_transfer carry_retained joining_new_links pairing_selection	One version for all scales. At most 8n exclusions in total, including losses of support.
-932-932	Lax610153.StripSchedule	pairing_selection	
-934-935	Lax610153.WholeStrips	strip_tiles	
-937-937	Lax610153.PlanarBags	tile_balanced_cut layered_tile_bags	
-939-939	Lax610153.TileGroups	tile_separator grouped_version	
-987-988	Lax610153.TileGroups	group_interior_connected	
-991-993	Lax610153.GroupSweep	cuts_within_swept_group as_swept cuts_within_group	Separate statement for arbitrary marks using sampled prefixes. The application uses perturbed marks.
-995-1008	Lax610153.GroupSweep	cuts_within_swept_group group_division_at_events	
-995-998	Lax610153.StripPrefixes	strip_group_prefix_mono strip_group_prefix_sides strip_rank_prefix_geometry cycle_rank_reading_sync	
-1000-1000	Lax610153.SweepCharges	strip_group_prefix_free strip_group_prefix_assigned	
-1002-1008	Lax610153.GroupSweep	finite_prefix_brackets group_witnesses sample_group_prefixes sampled_guard_crossing group_frontier_witness_count group_slab_guards	
-1013-1021	Lax610153.ScaleCuts	combine_cuts_across_scales quotas_mono	One version and one set of prefix marks per scale.
-1023-1080	Lax610153.ScaleCuts	combine_cuts_across_scales	
-1025-1030	Lax610153.GroupSweep	group_batch	
-1064-1069	Lax610153.Overlay	group_piece entry_complexity	
-1071-1076	Lax610153.TileGroups	advance_groups group_rim_of_proper	
-1078-1080	Lax610153.SegmentTrees	group_terminal	
-1085-1121	Lax610153.FastLift	fast_segment_bound segment_dissection_lemma	The rectangle reduction invokes the same fast_segment_bound as the segment statement.
-1088-1100	Lax610153.RowAccounting	joining_row_bound fast_history_charge	
-1102-1103	Lax610153.TileGroups	grouped_version separator_price	
-1105-1115	Lax610153.ScaleCuts	stopped_charge fast_credit fast_credit_initial	
-1117-1121	Lax610153.SegmentDissection	pairing_selection fast_segment_bound fast_budget_growth	
+Draft 21 source lines	Official Lax concept ID	Lean theorems in Lax610153Proofs	Scope
+100-100	Lax610153.Definitions	occupied_disjoint_iff_of_valid independent_iff_of_valid	
+106-106	Lax610153.Ranking	rank_proper_of_valid independent_iff_of_valid rectangle_rank_sort	Endpoint ranking and comparison count.
+108-117	Lax610153.RectangleTheorems	rectangle_approximation faster_rectangle_time_of_valid	Theorem 1.1. Line 114 (footnote at operations) maps to Lax610153Proofs.faster_rectangle_time_of_valid in ClosedTheorems.lean. See inner_exponent_bound for the exponent. The multitape simulation is external. A single mixed-cost execution is unproved.
+213-213	Lax610153.Faster	machine_rounding on_header	
+217-217	Lax610153.Regions	count_sides	
+219-219	Lax610153.Dissection	disk_splitting	
+221-227	Lax610153.RectangleTheorems	rectangle_dissection	The geometric result is stated for ranked inputs.
+231-231	Lax610153.RectangleTheorems	rectangle_approximation	Approximation and counted weight operations. See lines 264–267 for separate cost statements.
+233-268	Lax610153.DynamicProgram	ranked_approximation run_eq_answer	The correctness argument uses the dissection bound. Runtime qualifications are given separately below.
+236-239	Lax610153.Dissection	ranked_approximation	
+241-244	Lax610153.GridDescriptions	snap_region enumerate_exact_of_ranked_proper	
+246-254	Lax610153.Tabulation	run_eq_answer	
+256-262	Lax610153.DynamicProgram	ranked_approximation	
+264-265	Lax610153.WeightStages	staged_operations_bound rectangle_stage_programs	Five binary stages and the sum of their allowances with the weight count. Tape assembly into one mixed-cost execution is unproved.
+265-265	Lax610153.WeightOperations	weighted_search_eq weighted_search_bound	Exact counted additions and comparisons of weight sums, including the exhaustive branch.
+267-267	Lax610153.BinaryTime	faster_rectangle_time_of_valid	The concept supplies the encoding. The actual program theorem is faster_rectangle_time_of_valid in ClosedTheorems.lean. It returns Faster.rectangles on four binary stacks, with a polynomial factor in input length.
+274-278	Lax610153.SegmentDissection	segment_dissection_lemma	Positive-length disjoint segments with distinct supporting lines. Endpoint ties are allowed.
+282-282	Lax610153.Shells	make_shells free_representatives	
+305-305	Lax610153.ShellWindows	count_windows	
+307-313	Lax610153.PreparedShells	representative_segments	
+315-331	Lax610153.ShellWindows	choose_directions orientation_tail representatives_of_segment_bound	
+316-316	Lax610153.SegmentTrees	weighted_segments	
+318-318	Lax610153.AxisWindows	count_windows	
+335-337	Lax610153.Winding	winding_walk	
+340-346	Lax610153.ShortSeparatingPath	short_separating_path	Separate statement of Lemma 3.3. The main construction also uses the winding argument directly.
+474-504	Lax610153.Winding	winding_walk short_separating_path	
+474-479	Lax610153.GridNetwork	winding_network	
+481-481	Lax610153.LinkChains	erase_loops	
+487-493	Lax610153.GridNetwork	guided_middle network_path	
+496-503	Lax610153.Winding	tree_zero extend_colors	
+507-507	Lax610153.RectangleTheorems	rectangle_dissection	
+509-605	Lax610153.DiskCuts	fast_lift_grid disk_recursion	
+509-510	Lax610153.PreparedShells	representative_segments	
+512-517	Lax610153.DiskCuts	fast_local_cuts corridor_partition	
+519-521	Lax610153.Detours	heavy_detours	
+549-549	Lax610153.DiskCuts	balanced_partition	
+551-559	Lax610153.PreparedShells	passage_long passage_charge	
+599-605	Lax610153.Dissection	disk_recursion fast_lift_grid	
+611-611	Lax610153.SegmentDissection	segment_dissection_lemma	
+621-621	Lax610153.SegmentDissection	extend_endpoints	
+623-628	Lax610153.Combs	fast_history fast_history_charge	
+677-678	Lax610153.Panels	panel_lemma	
+680-687	Lax610153.Sweeps	provisional_panels	
+689-693	Lax610153.PanelLemma	panel_lemma transfer_step copy_transfer	
+695-711	Lax610153.Transfer	geometric_transfer coherent_transfer overlay_count link_count	
+698-704	Lax610153.Groups	assemble_panels	
+708-710	Lax610153.Copies	copy_transfer	
+715-715	Lax610153.Update	transfer_step	
+767-768	Lax610153.Walks	common_walk	Common matching for the scale records. The actual sheet invariant is in lines 879–887.
+770-770	Lax610153.Strips	path_prefix_rows	
+772-772	Lax610153.Orientation	return_extension MateRound.reads_all	
+774-775	Lax610153.FiniteBlocks	finite_block_shift finite_return_subdivision	
+804-809	Lax610153.FiniteBlocks	finite_elementary_intervals finite_elementary_image finite_block_shift finite_cut_numbering	The finite cut is extended to orbit coordinates with identical decisions on sampled return pairs.
+811-811	Lax610153.CyclicStrip	finite_block_interval whole_interval MateRound.one_core MateRound.stored_rings	The cyclic representation uses whole blocks of that compatible numbering.
+856-856	Lax610153.FiniteBlocks	finite_return_subdivision MateRound.test_chart MateRound.rest_separated	The fringe cover has at most 2b+4 intervals. Refinement separates remaining return partners.
+858-861	Lax610153.StripFamily	joining_new_links	
+863-877	Lax610153.RowAccounting	joining_versions joining_new_links joining_row_history joining_parameters	One history of sheets. The exclusion bound also pays for losses of support.
+879-919	Lax610153.StripSchedule	fast_history next_sheet linear_update MateRound.mate_update joining_versions	The scale records use a neutral policy. The sheets use finite blocks and simultaneous mating.
+879-887	Lax610153.StripFamily	family_start first_sheet frozen_invariant joining_parameters strip_intervals	The scale records use a neutral policy. The sheets use finite blocks and simultaneous mating.
+882-887	Lax610153.Availability	frozen_invariant active_invariant joining_parameters	The invariant is for certified walks in the actual layers. Its base is 20s³, with s = m².
+889-894	Lax610153.CycleDivision	family_divide transferred_paths active_lift protect_transfer frozen_walk	
+896-897	Lax610153.MixedUpdate	indexed_lengths active_scores omitted_domains mate_actual_losses	
+899-908	Lax610153.RandomMate	MateRound.next_stage MateRound.iterate_stages MateRound.can_contract	
+902-902	Lax610153.FiniteBlocks	MateRefine.refine_strip_ends MateRound.event_unique MateRound.all_cores MateRound.stored_guard MateRound.guard_or_rest	Each actual return is charged once. A whole cyclic core retains protected links.
+903-903	Lax610153.Strips	random_mate MateRound.choose_ends MateTiling.mate_tiling MateRound.mate_join	A single assignment acts across all remaining strips. The successor covers unmatched pieces as well.
+905-908	Lax610153.MixedUpdate	random_mate mate_rounds MateRound.stage_loss mate_actual_losses	At most three quarters remain pending each round. The total charge is at most 4v for fresh links across versions.
+910-910	Lax610153.MixedCost	MateRound.price_round MateRound.step_budget render_size joining_row_bound	
+912-915	Lax610153.Availability	MateWalk.mate_step_bound MateCycleWalk.cycle_walk_bound MateRound.cyclic_step_budget frozen_invariant MateRound.mate_update	The full cyclic return is available for up to m² passes. The old 125m² step cap is unused.
+917-919	Lax610153.StripFamily	protect_transfer carry_retained joining_new_links pairing_selection	One version for all scales. At most 8n exclusions in total, including losses of support.
+923-923	Lax610153.StripSchedule	pairing_selection	
+925-926	Lax610153.WholeStrips	strip_tiles	
+928-928	Lax610153.PlanarBags	tile_balanced_cut layered_tile_bags	
+930-930	Lax610153.TileGroups	tile_separator grouped_version	
+978-979	Lax610153.TileGroups	group_interior_connected	
+982-984	Lax610153.GroupSweep	cuts_within_swept_group as_swept cuts_within_group	Separate statement for arbitrary marks using sampled prefixes. The application uses perturbed marks.
+986-999	Lax610153.GroupSweep	cuts_within_swept_group group_division_at_events	
+986-989	Lax610153.StripPrefixes	strip_group_prefix_mono strip_group_prefix_sides strip_rank_prefix_geometry cycle_rank_reading_sync	
+991-991	Lax610153.SweepCharges	strip_group_prefix_free strip_group_prefix_assigned	
+993-999	Lax610153.GroupSweep	finite_prefix_brackets group_witnesses sample_group_prefixes sampled_guard_crossing group_frontier_witness_count group_slab_guards	
+1004-1012	Lax610153.ScaleCuts	combine_cuts_across_scales quotas_mono	One version and one set of prefix marks per scale.
+1014-1071	Lax610153.ScaleCuts	combine_cuts_across_scales	
+1016-1021	Lax610153.GroupSweep	group_batch	
+1055-1060	Lax610153.Overlay	group_piece entry_complexity	
+1062-1067	Lax610153.TileGroups	advance_groups group_rim_of_proper	
+1069-1071	Lax610153.SegmentTrees	group_terminal	
+1076-1112	Lax610153.FastLift	fast_segment_bound segment_dissection_lemma	The rectangle reduction invokes the same fast_segment_bound as the segment statement.
+1079-1091	Lax610153.RowAccounting	joining_row_bound fast_history_charge	
+1093-1094	Lax610153.TileGroups	grouped_version separator_price	
+1096-1106	Lax610153.ScaleCuts	stopped_charge fast_credit fast_credit_initial	
+1108-1112	Lax610153.SegmentDissection	pairing_selection fast_segment_bound fast_budget_growth	

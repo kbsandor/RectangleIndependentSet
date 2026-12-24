@@ -67,24 +67,15 @@
 \newtheorem{definition}[theorem]{Definition}
 \newtheorem{remark}[theorem]{Remark}
 
-\title{A Deterministic Polynomial-Time Approximation Scheme\\[3pt]
-for Maximum-Weight Independent Set of Rectangles}
-\author{S\'andor Kisfaludi-Bak}
+\title{A Deterministic Polynomial-Time Approximation Scheme for Maximum-Weight Independent Set of Rectangles}
+\author{S\'andor Kisfaludi-Bak\thanks{Department of Computer Science, Aalto University, Finland. Email: \href{mailto:sandor.kisfaludi-bak@aalto.fi}{\texttt{sandor.kisfaludi-bak@aalto.fi}}.\newline This work was supported by the Research Council of Finland, Grant~363444.}}
 \date{}
 \begin{document}
 \pagenumbering{gobble}
-\thispagestyle{empty}
 \setlength{\abovedisplayskip}{7pt plus 2pt minus 3pt}
 \setlength{\belowdisplayskip}{7pt plus 2pt minus 3pt}
-\begin{center}
-\makeatletter
-{\fontsize{15}{19}\selectfont\bfseries\@title\par}
-\medskip
-{\large\renewcommand{\thefootnote}{\fnsymbol{footnote}}%
-\@author\footnote{Department of Computer Science, Aalto University, Finland. Email: \href{mailto:sandor.kisfaludi-bak@aalto.fi}{\texttt{sandor.kisfaludi-bak@aalto.fi}}.\newline This work was supported by the Research Council of Finland, Grant~363444.}\par}
-\setcounter{footnote}{0}
-\makeatother
-\end{center}
+\maketitle
+\thispagestyle{empty}
 
 \begin{abstract}
 We present a deterministic polynomial-time approximation scheme (PTAS) for the \textsc{Maximum-Weight Independent Set of Rectangles} problem. Given $n$ axis-parallel rectangles in the plane with nonnegative integer weights and any fixed accuracy parameter $0 < \varepsilon < 1$, the algorithm outputs a collection of pairwise disjoint rectangles of total weight at least $(1 - \varepsilon)\mathrm{OPT}$ in time $n^{2^{O(\varepsilon^{-1}\log(1/\varepsilon))}}$.
